@@ -1,0 +1,367 @@
+
+from flask import Flask, render_template, request, redirect, url_for, abort
+from db import (
+    listar_gastos,
+    obtener_gasto,
+    listar_categorias,
+    crear_gasto,
+    actualizar_gasto,
+    eliminar_gasto,
+    crear_categoria,
+    eliminar_categoria,
+    listar_categorias_con_cantidad_gastos,
+    listar_gastos_por_rango,
+    listar_totales_por_categoria,
+    obtener_promedio_gastos
+)
+import psycopg2
+from psycopg2.errors import UniqueViolation
+from datetime import date
+from decimal import Decimal, InvalidOperation
+
+app = Flask(__name__)
+
+
+@app.errorhandler(psycopg2.OperationalError)
+def error_conexion(error):
+    """Muestra una página cuando falla la conexión"""
+    app.logger.error("Error de conexion a PostgreSql: %s", error)
+    return render_template("error_db.html"), 503
+
+
+
+def validar_datos_gasto(descripcion, monto_texto, fecha, categoria):
+    """Valida y prepara los datos de un gasto para guardarlo."""
+    errores = []
+
+    descripcion = (descripcion or "").strip() or None
+
+    if descripcion and len(descripcion) > 200:
+        errores.append(
+            "La descripción no puede superar los 200 caracteres"
+        )
+
+    try:
+        monto = Decimal(monto_texto)
+    except (InvalidOperation, TypeError, ValueError):
+        monto = None
+        errores.append("El monto debe ser un número válido")
+
+    if monto is not None:
+        if not monto.is_finite():
+            errores.append("El monto debe ser un número finito")
+        else:
+            if monto <= 0:
+                errores.append("El monto debe ser mayor a cero")
+
+            if monto > Decimal("99999999.99"):
+                errores.append("El monto es demasiado grande")
+
+            if monto.normalize().as_tuple().exponent < -2:
+                errores.append(
+                    "El monto solo puede tener dos decimales"
+                )
+
+    if not fecha:
+        errores.append("Debes ingresar una fecha")
+    else:
+        try:
+            date.fromisoformat(fecha)
+        except (ValueError, TypeError):
+            errores.append("Debes ingresar una fecha válida")
+
+    categoria_id = None
+
+    if categoria:
+        try:
+            categoria_id = int(categoria)
+        except (ValueError, TypeError):
+            errores.append(
+                "Debes seleccionar una categoría válida"
+            )
+    else:
+        errores.append("Debes seleccionar una categoría")
+
+    datos = {
+        "descripcion": descripcion,
+        "monto": monto,
+        "fecha": fecha,
+        "categoria_id": categoria_id
+    }
+
+    return datos, errores
+
+
+
+@app.route("/")
+def pagina_principal():
+    """Muestra la página principal"""
+    return render_template("inicio.html", nombre="carlos")
+
+
+@app.route("/gastos")
+def mostrar_gastos():
+    """Muestra los gastos y permite buscar por mes y año, avisa si el mes es inválido"""
+    mes = request.args.get("mes", "")
+    error = None
+
+    if mes:
+        try:
+            anio, numero_mes = map(int, mes.split("-"))
+
+            inicio = date(anio, numero_mes, 1)
+
+            if numero_mes == 12:
+                fin = date(anio + 1, 1, 1)
+            else:
+                fin = date(anio, numero_mes + 1, 1)
+
+        except (ValueError, TypeError):
+            error = "El mes seleccionado no es válido"
+
+            return render_template(
+                "gastos.html",
+                gastos=[],
+                mes=mes,
+                error=error
+            ), 400
+
+        gastos = listar_gastos_por_rango(inicio, fin)
+    else:
+        gastos = listar_gastos()
+
+    return render_template(
+        "gastos.html",
+        gastos=gastos,
+        mes=mes,
+        error=error
+    )
+
+
+@app.route("/categorias", methods=["GET", "POST"])
+def mostrar_categorias():
+    """Muestra las categorías y permite crear una nueva"""
+    error = None
+    nombre = ""
+
+    if request.method == "POST":
+        nombre = request.form.get("nombre", "")
+        nombre_limpio = nombre.strip()
+
+        if not nombre_limpio:
+            error = "El nombre de la categoría es obligatorio"
+        elif len(nombre_limpio) > 100:
+            error = "El nombre no puede superar los 100 caracteres"
+        else:
+            try:
+                crear_categoria(nombre_limpio)
+            except UniqueViolation:
+                error = (
+                    "Ya existe una categoría con ese nombre."
+                )
+            else:
+                return redirect(url_for("mostrar_categorias"))
+
+    categorias = listar_categorias_con_cantidad_gastos()
+
+    return render_template(
+        "categorias.html",
+        categorias=categorias,
+        error=error,
+        nombre=nombre
+    )
+    
+
+
+@app.route("/gastos/nuevo", methods=["GET", "POST"])
+def nuevo_gasto():
+    """Agrega un nuevo gasto y muestra el formulario"""
+    if request.method == "POST":
+        descripcion = request.form.get("descripcion")
+        monto_texto = request.form.get("monto")
+        fecha = request.form.get("fecha")
+        categoria = request.form.get("categoria")
+
+        datos, errores = validar_datos_gasto(
+            descripcion,
+            monto_texto,
+            fecha,
+            categoria
+        )
+
+        if not errores:
+            try:
+                crear_gasto(**datos)
+            except psycopg2.errors.ForeignKeyViolation:
+                errores.append(
+                    "La categoría seleccionada no existe. "
+                    "Selecciona otra categoría."
+                )
+
+        if errores:
+            return render_template(
+                "formulario_gasto.html",
+                errores=errores,
+                descripcion=descripcion,
+                monto=monto_texto,
+                fecha=fecha,
+                categoria=categoria,
+                categorias=listar_categorias(),
+                modo_edicion=False
+            )
+
+        return redirect(url_for("mostrar_gastos"))
+
+    return render_template(
+        "formulario_gasto.html",
+        categorias=listar_categorias(),
+        modo_edicion=False
+    )
+
+
+@app.route("/gastos/<int:gasto_id>")
+def detalle_gasto(gasto_id):
+    """Muestra el detalle de un gasto"""
+    gasto = obtener_gasto(gasto_id)
+
+    if gasto is None:
+        abort(404)
+
+    return render_template("detalle_gasto.html", gasto=gasto)
+
+
+@app.route(
+    "/gastos/<int:gasto_id>/editar",
+    methods=["GET", "POST"]
+)
+def editar_gasto(gasto_id):
+    """Muestra y procesa el formulario para editar un gasto"""
+    gasto = obtener_gasto(gasto_id)
+
+    if gasto is None:
+        abort(404)
+
+    categorias = listar_categorias()
+
+    if request.method == "POST":
+        descripcion = request.form.get("descripcion", "")
+        monto_texto = request.form.get("monto", "")
+        fecha = request.form.get("fecha", "")
+        categoria = request.form.get("categoria", "")
+
+        datos, errores = validar_datos_gasto(
+            descripcion, monto_texto, fecha, categoria
+        )
+
+        if not errores:
+            try:
+                actualizado = actualizar_gasto(
+                    gasto_id, **datos
+                )
+            except psycopg2.errors.ForeignKeyViolation:
+                errores.append("La categoría seleccionada no existe. "
+                                "Selecciona otra categoría.")
+            else:
+                if not actualizado:
+                    abort(404)
+
+                return redirect(
+                    url_for("detalle_gasto", gasto_id=gasto_id)
+                )
+
+        return render_template(
+            "formulario_gasto.html",
+            errores=errores,
+            descripcion=descripcion,
+            monto=monto_texto,
+            fecha=fecha,
+            categoria=categoria,
+            categorias=categorias,
+            modo_edicion=True
+        )
+
+    return render_template(
+        "formulario_gasto.html",
+        descripcion=gasto["descripcion"] or "",
+        monto=gasto["monto"],
+        fecha=gasto["fecha"],
+        categoria=str(gasto["categoria_id"]),
+        categorias=categorias,
+        modo_edicion=True
+    )
+
+
+@app.route(
+    "/gastos/<int:gasto_id>/eliminar",
+    methods=["GET", "POST"]
+)
+def confirmar_eliminar_gasto(gasto_id):
+    """Confirma y elimina un gasto."""
+    if request.method == "POST":
+        eliminado = eliminar_gasto(gasto_id)
+
+        if not eliminado:
+            abort(404)
+
+        return redirect(url_for("mostrar_gastos"))
+
+    gasto = obtener_gasto(gasto_id)
+
+    if gasto is None:
+        abort(404)
+
+    return render_template(
+        "confirmar_eliminacion.html",
+        gasto=gasto
+    )
+
+
+@app.route("/categorias/<int:categoria_id>/eliminar", methods=["POST"])
+def eliminar_categoria_ruta(categoria_id):
+    """Elimina una categoría y da mensaje de error si tiene gastos"""
+    try:
+        eliminada = eliminar_categoria(categoria_id)
+    except psycopg2.errors.ForeignKeyViolation:
+        error = (
+            "No se puede eliminar esta categoría porque tiene "
+            "gastos asociados. Primero debes cambiarles la categoría "
+            "o eliminar esos gastos"
+        )
+        categorias = listar_categorias_con_cantidad_gastos()
+
+        return render_template(
+            "categorias.html",
+            categorias=categorias,
+            error=error,
+            nombre=""
+        )
+
+    if not eliminada:
+        abort(404)
+
+    return redirect(url_for("mostrar_categorias"))
+
+
+@app.route("/reporte")
+def mostrar_reporte():
+    """Muestra el reporte de los gastos"""
+    totales = listar_totales_por_categoria()
+    promedio = obtener_promedio_gastos()
+
+    hay_gastos = promedio is not None
+    categorias_mayor_gasto = []
+    
+    if hay_gastos and totales:
+        mayor_total = totales[0]["total"]
+
+        categorias_mayor_gasto = [
+            categoria for categoria in totales
+            if categoria["total"] == mayor_total
+        ]
+
+    return render_template(
+        "reporte.html",
+        totales=totales,
+        promedio=promedio,
+        categorias_mayor_gasto=categorias_mayor_gasto
+    )

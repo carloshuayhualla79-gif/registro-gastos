@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block titulo %} {% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
+</head>
+<body>
+    <header>
+        <nav>
+            <a href="{{ url_for('pagina_principal') }}">Inicio</a>
+            <a href="{{ url_for('mostrar_gastos') }}">Mis gastos</a>
+            <a href="{{ url_for('nuevo_gasto') }}">Nuevo gasto</a>
+            <a href="{{ url_for('mostrar_reporte') }}">Reporte</a>
+        </nav>
+    </header>
+
+    <main>
+        {% block contenido %} {% endblock %}
+    </main>
+
+    <footer>
+        <p>Aplicación de gastos</p>
+    </footer>
+</body>
+</html>

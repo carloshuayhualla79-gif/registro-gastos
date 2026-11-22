@@ -1,0 +1,62 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}
+    Lista de gastos
+{% endblock %}
+
+{% block contenido %}
+    <h1>Mis gastos</h1>
+
+    <form method="get" action="{{ url_for('mostrar_gastos') }}">
+        <label for="mes">Filtrar por mes:</label>
+        <input
+            type="month"
+            id="mes"
+            name="mes"
+            value="{{ mes }}"
+        >
+        <button type="submit">Filtrar</button>
+    </form>
+
+    {% if error %}
+        <p>{{ error }}</p>
+    {% elif not gastos %}
+        {% if mes %}
+            <p>No hay gastos registrados en este mes</p>
+        {% else %}
+            <p>No hay gastos registrados</p>
+        {% endif %}
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Descripción</th>
+                    <th>Monto</th>
+                    <th>Fecha</th>
+                    <th>Categoría</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for gasto in gastos %}
+                <tr>
+                    <td>{{ gasto.id }}</td>
+                    <td>
+                        <a href="{{ url_for('detalle_gasto', gasto_id=gasto.id) }}">
+                            {{ gasto.descripcion|default('Sin descripción', true) }}
+                        </a>
+                    </td>
+                    <td>{{ gasto.monto }}</td>
+                    <td>{{ gasto.fecha }}</td>
+                    <td>{{ gasto.categoria }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}
+
+
+

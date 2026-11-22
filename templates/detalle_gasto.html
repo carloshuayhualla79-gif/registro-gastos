@@ -1,0 +1,28 @@
+
+
+{% extends "base.html" %}
+
+{% block titulo %}
+    Gasto: {{ gasto.descripcion|default('Sin descripción', true) }}
+{% endblock %}
+
+{% block contenido %}
+    <h1>Detalle del gasto</h1>
+
+    <p>ID: {{ gasto.id }}</p>
+    <p>Descripción: {{ gasto.descripcion|default('Sin descripción', true) }}</p>
+    <p>Monto: {{ gasto.monto }}</p>
+    <p>Fecha: {{ gasto.fecha }}</p>
+    <p>Categoría: {{ gasto.categoria }}</p>
+
+    <a href="{{ url_for('editar_gasto', gasto_id=gasto.id) }}">
+        Editar gasto
+    </a>
+
+    <a href="{{ url_for(
+        'confirmar_eliminar_gasto',
+        gasto_id=gasto.id
+    ) }}">
+        Eliminar gasto
+    </a>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block titulo %}
+    Confirmar eliminación
+{% endblock %}
+
+{% block contenido %}
+    <h1>¿Seguro que quieres eliminar este gasto?</h1>
+
+    <p>
+        Descripción:
+        {{ gasto.descripcion|default('Sin descripción', true) }}
+    </p>
+
+    <p>Monto: {{ gasto.monto }}</p>
+    <p>Fecha: {{ gasto.fecha }}</p>
+    <p>Categoría: {{ gasto.categoria }}</p>
+
+    <form
+        method="post"
+        action="{{ url_for(
+            'confirmar_eliminar_gasto',
+            gasto_id=gasto.id
+        ) }}"
+    >
+        <button type="submit">Sí, eliminar</button>
+    </form>
+
+    <a href="{{ url_for(
+        'detalle_gasto',
+        gasto_id=gasto.id
+    ) }}">
+        Cancelar
+    </a>
+{% endblock %}

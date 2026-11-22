@@ -1,0 +1,53 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}
+    Reporte de gastos
+{% endblock %}
+
+{% block contenido %}
+    <h1>Reporte de gastos por categoría</h1>
+
+    <h2>Categorías con mayor gasto</h2>
+
+    {% if categorias_mayor_gasto %}
+        {% for categoria in categorias_mayor_gasto %}
+            <p>
+                {{ categoria.categoria }}:
+                S/ {{ categoria.total }}
+            </p>
+        {% endfor %}
+    {% else %}
+        <p>No hay gastos registrados.</p>
+    {% endif %}
+
+    <h2>Promedio por gasto</h2>
+
+    {% if promedio is not none %}
+        <p>S/ {{ promedio }}</p>
+    {% else %}
+        <p>No hay gastos para calcular el promedio.</p>
+    {% endif %}
+
+    {% if not totales %}
+        <p>No hay categorías registradas.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Categoría</th>
+                    <th>Total gastado</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for reporte in totales %}
+                <tr>
+                    <td>{{ reporte.categoria }}</td>
+                    <td>{{ reporte.total }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,83 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}
+    {% if modo_edicion %}
+        Editar gasto
+    {% else %}
+        Nuevo gasto
+    {% endif %}
+{% endblock %}
+
+{% block contenido %}
+    <h1>
+        {% if modo_edicion %}
+            Editar gasto
+        {% else %}
+            Registrar nuevo gasto
+        {% endif %}
+    </h1>
+
+    {% if errores %}
+        <ul>
+            {% for error in errores %}
+                <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <form method="post">
+        <label for="descripcion">Descripción:</label>
+        <input
+            type="text"
+            id="descripcion"
+            name="descripcion"
+            value="{{ descripcion or '' }}"
+            maxlength="200"
+        >
+
+        <label for="monto">Monto</label>
+        <input
+            type="number"
+            id="monto"
+            name="monto"
+            step="0.01"
+            min="0.01"
+            required
+            value="{{ monto or '' }}"
+        >
+
+        <label for="fecha">Fecha</label>
+        <input
+            type="date"
+            id="fecha"
+            name="fecha"
+            required
+            value="{{ fecha or '' }}"
+        >
+
+        <label for="categoria">Categoría:</label>
+        <select name="categoria" id="categoria" required>
+            <option value="">Selecciona una categoría</option>
+
+            {% for categoria_item in categorias %}
+                <option
+                    value="{{ categoria_item.id }}"
+                    {% if categoria == categoria_item.id|string %}
+                        selected
+                    {% endif %}
+                >
+                    {{ categoria_item.nombre }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">
+            {% if modo_edicion %}
+                Guardar cambios
+            {% else %}
+                Registrar gasto
+            {% endif %}
+        </button>
+    </form>
+{% endblock %}
