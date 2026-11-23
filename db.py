@@ -313,7 +313,7 @@ def listar_totales_por_categoria():
 
 
 def obtener_promedio_gastos():
-    """Devuelve el promedio de los gastos registrados."""
+    """Devuelve el promedio de los gastos o None si no hay registros."""
     conexion = obtener_conexion()
     try:
         with conexion:
