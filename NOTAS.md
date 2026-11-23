@@ -364,3 +364,12 @@ Flask recibe esa lista y la pasa a la plantilla HTML mediante `render_template()
 Se utiliza el patrón POST-Redirect-GET. Si Flask mostrara directamente la tabla después del `INSERT`, al actualizar la página con F5 el navegador podría volver a enviar el formulario y registrar el mismo gasto otra vez. Con la redirección `302`, el navegador realiza una nueva petición `GET`, así que al actualizar la página vuelve a consultar la lista en lugar de repetir el registro.
 
 **En resumen:** el POST guarda el gasto y termina con una redirección `302`. Después, el GET consulta los gastos y Flask pasa la lista de diccionarios a la plantilla. El navegador recibe el HTML generado, no los datos directamente desde PostgreSQL.
+
+DIA 84
+Qué archivos deben ir al repositorio
+
+En el repositorio deben estar los archivos necesarios para que otra persona pueda entender, instalar y ejecutar el proyecto, como el código Python, las plantillas HTML, los estilos CSS, el esquema de la base de datos, `requirements.txt`, el README y `.env.example`.
+
+No deben subirse archivos privados o que solo sirven en mi computadora, como `.env`, `venv/` o `__pycache__/`. Tampoco debo subir contraseñas ni otros datos sensibles.
+
+La diferencia entre .env.example y .env es que el primero muestra qué variables necesita el proyecto, pero no contiene mis valores privados. Por ejemplo, indica que se necesita DB_PASSWORD, pero no debe incluir mi contraseña real. En cambio, .env contiene los valores que uso en mi computadora, como la contraseña de mi base de datos. Por eso, .env.example sí se sube al repositorio y .env no.
