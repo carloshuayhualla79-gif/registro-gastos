@@ -253,7 +253,7 @@ def listar_categorias_con_cantidad_gastos():
 
 
 def listar_gastos_por_rango(inicio, fin):
-    """Devuelve los gastos dentro de un rango de fechas."""
+    """Devuelve los gastos desde inicio (incluido) hasta fin (excluido)"""
     conexion = obtener_conexion()
     try:
         with conexion:
