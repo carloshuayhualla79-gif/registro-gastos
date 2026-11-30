@@ -17,6 +17,7 @@ Antes de empezar, instala:
 
 - **Python 3:** necesario para ejecutar la aplicación.
 - **PostgreSQL:** necesario para almacenar los datos.
+- **Git:** necesario para clonar el repositorio desde GitHub.
 
 Comprueba que Python esté disponible desde PowerShell:
 
@@ -40,13 +41,27 @@ psql --version
 
 Si Windows no encuentra `psql`, utiliza la ruta completa de `psql.exe`, como se explica más adelante.
 
+Comprueba Git con:
+
+```powershell
+git --version
+```
+
 ## Instalación desde cero
 
 ### 1. Obtener el proyecto
 
-Obtén la carpeta `registro_gastos` y abre PowerShell dentro de ella.
+Clona el repositorio desde GitHub:
 
-Actualmente, el proyecto se encuentra de forma local y no está publicado en un repositorio remoto, por lo que no se necesita Git para esta instalación.
+```powershell
+git clone https://github.com/carloshuayhualla79-gif/registro-gastos.git
+```
+
+Entra a la carpeta creada:
+
+```powershell
+cd registro-gastos
+```
 
 ### 2. Comprobar PostgreSQL y encontrar su puerto
 
