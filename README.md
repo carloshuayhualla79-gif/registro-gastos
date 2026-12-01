@@ -109,6 +109,10 @@ Reemplaza `<PUERTO>` por el puerto que encontraste en el paso anterior y `postgr
 
 Se utiliza `template0` para crear la base desde una plantilla limpia y permitir establecer la codificación UTF-8 sin heredar configuraciones adicionales de `template1`.
 
+**Si la base de datos `registro_gastos` ya existe**, puedes elegir otro nombre para crear una base nueva. Utiliza ese mismo nombre en el comando `psql` del paso 8 y en `DB_NAME` del archivo `.env` del paso 9.
+
+**Importante:** no ejecutes `esquema.sql` sobre una base de datos que contenga información que quieras conservar. El archivo incluye instrucciones `DROP TABLE`, que eliminan las tablas existentes y sus datos.
+
 ### 4. Crear el entorno virtual
 
 Elige el comando según cuál reconozca Windows:
@@ -175,15 +179,17 @@ Esto permite que `psql` interprete correctamente los caracteres del archivo y ev
 
 ### 8. Ejecutar el esquema SQL
 
-**Importante:** `esquema.sql` contiene instrucciones `DROP TABLE`. Si lo ejecutas sobre una base de datos que ya tiene información, puedes perder todos los gastos y demás registros almacenados.
+Antes de ejecutar el archivo, asegúrate de que estás utilizando la base de datos correcta y que no contiene información que quieras conservar.
 
-Ejecuta este archivo solamente durante la instalación inicial, sobre la base de datos nueva que acabas de crear. No lo vuelvas a ejecutar para solucionar errores.
+El archivo `esquema.sql` incluye instrucciones `DROP TABLE`, que eliminan las tablas existentes y sus datos.
+
+Ejecuta este archivo solamente durante la instalación inicial. No lo vuelvas a ejecutar para solucionar errores.
 
 ```powershell
 psql -h localhost -p <PUERTO> -U postgres -d registro_gastos -f .\esquema.sql
 ```
 
-Reemplaza `<PUERTO>` por el puerto de tu instalación.
+Reemplaza `<PUERTO>` por el puerto de tu instalación. Si elegiste otro nombre para la base de datos en el paso 3, utiliza ese mismo nombre después de `-d`.
 
 ### 9. Configurar el archivo `.env`
 
