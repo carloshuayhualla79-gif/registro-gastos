@@ -1,5 +1,5 @@
 
-from flask import Flask, render_template, request, redirect, url_for, abort
+from flask import Flask, render_template, request, redirect, url_for, abort, jsonify
 from db import (
     listar_gastos,
     obtener_gasto,
@@ -91,6 +91,14 @@ def validar_datos_gasto(descripcion, monto_texto, fecha, categoria):
 
     return datos, errores
 
+
+def gasto_a_diccionario(gasto):
+    """Convierte un gasto en un diccionario listo para JSON"""
+    return {
+        **gasto,
+        "monto": float(gasto["monto"]),
+        "fecha": gasto["fecha"].isoformat()
+    }
 
 
 @app.route("/")
@@ -365,3 +373,12 @@ def mostrar_reporte():
         promedio=promedio,
         categorias_mayor_gasto=categorias_mayor_gasto
     )
+
+
+@app.route("/api/gastos", methods=["GET"])
+def obtener_gastos_api():
+    """Devuelve todos los gastos en formato JSON"""
+    gastos = listar_gastos()
+    datos = [gasto_a_diccionario(gasto) for gasto in gastos]
+
+    return jsonify(datos), 200
