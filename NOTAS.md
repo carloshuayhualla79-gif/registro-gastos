@@ -377,3 +377,11 @@ La diferencia entre .env.example y .env es que el primero muestra qué variables
 ### Pull Request
 
 Un Pull Request sirve para proponer cambios antes de unirlos a la rama principal. En un equipo permite que otros desarrolladores revisen el código, detecten errores y sugieran mejoras antes de aceptarlo. Si todos hicieran `push` directamente a `main`, los cambios podrían entrar sin revisión y causar problemas al resto del proyecto. Aunque hoy hice el proceso solo, pude revisar los archivos modificados en GitHub antes de unirlos.
+
+### Día 91.5
+
+La ruta `/gastos` actualmente devuelve una página HTML, no datos separados. Lo pude identificar por el `Content-Type: text/html` y por el contenido que aparece en la pestaña Response.
+
+Una API devolvería los datos en formato JSON, con un `Content-Type: application/json`, para que un programa como React pueda recibirlos y mostrarlos en su propia interfaz.
+
+También vi que cuando solicito el detalle de un gasto que no existe, el servidor devuelve un 404 en formato HTML. En una API se mantendría el código 404, pero la respuesta sería JSON con un mensaje que explique que el gasto no fue encontrado.
