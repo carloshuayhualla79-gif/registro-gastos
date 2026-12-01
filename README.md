@@ -76,11 +76,16 @@ Para consultar la ruta de ejecución de los servicios PostgreSQL:
 ```powershell
 Get-CimInstance Win32_Service |
     Where-Object { $_.Name -like "postgresql*" } |
-    Select-Object Name, PathName
+    Format-List Name, PathName
 ```
 
-En `PathName` puedes identificar la carpeta de instalación y la carpeta de datos indicada mediante `-D`. Dentro de la carpeta de datos se encuentra `postgresql.conf`.
+En `PathName` puedes identificar la carpeta de instalación y la carpeta de datos indicada mediante `-D`. Si aparecen varios servicios, revisa sus rutas y puertos para identificar cuál corresponde a la instalación que quieres utilizar. Comprueba el puerto en el archivo `postgresql.conf` de esa instalación.
 
+Para abrir `postgresql.conf`, utiliza la ruta de la carpeta de datos identificada en `PathName`. Puedes abrirlo con el Bloc de notas desde PowerShell:
+
+```powershell
+notepad "RUTA_DE_LA_CARPETA_DE_DATOS\postgresql.conf"
+```
 Abre ese archivo y busca la configuración:
 
 ```conf
