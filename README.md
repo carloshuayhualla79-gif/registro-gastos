@@ -86,6 +86,7 @@ Para abrir `postgresql.conf`, utiliza la ruta de la carpeta de datos identificad
 ```powershell
 notepad "RUTA_DE_LA_CARPETA_DE_DATOS\postgresql.conf"
 ```
+
 Abre ese archivo y busca la configuración:
 
 ```conf
