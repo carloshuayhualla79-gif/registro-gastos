@@ -373,3 +373,7 @@ En el repositorio deben estar los archivos necesarios para que otra persona pued
 No deben subirse archivos privados o que solo sirven en mi computadora, como `.env`, `venv/` o `__pycache__/`. Tampoco debo subir contraseñas ni otros datos sensibles.
 
 La diferencia entre .env.example y .env es que el primero muestra qué variables necesita el proyecto, pero no contiene mis valores privados. Por ejemplo, indica que se necesita DB_PASSWORD, pero no debe incluir mi contraseña real. En cambio, .env contiene los valores que uso en mi computadora, como la contraseña de mi base de datos. Por eso, .env.example sí se sube al repositorio y .env no.
+
+### Pull Request
+
+Un Pull Request sirve para proponer cambios antes de unirlos a la rama principal. En un equipo permite que otros desarrolladores revisen el código, detecten errores y sugieran mejoras antes de aceptarlo. Si todos hicieran `push` directamente a `main`, los cambios podrían entrar sin revisión y causar problemas al resto del proyecto. Aunque hoy hice el proceso solo, pude revisar los archivos modificados en GitHub antes de unirlos.
