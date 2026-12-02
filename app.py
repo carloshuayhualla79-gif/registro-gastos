@@ -382,3 +382,20 @@ def obtener_gastos_api():
     datos = [gasto_a_diccionario(gasto) for gasto in gastos]
 
     return jsonify(datos), 200
+
+
+@app.route("/api/gastos/<int:gasto_id>", methods=["GET"])
+def obtener_gasto_api(gasto_id):
+    """Devuelve un gasto específico en formato JSON"""
+    gasto = obtener_gasto(gasto_id)
+
+    if gasto is None:
+        return jsonify({
+            "error": {
+                "mensaje": "El gasto no existe"
+            }
+        }), 404
+
+    datos = gasto_a_diccionario(gasto)
+
+    return jsonify(datos), 200
