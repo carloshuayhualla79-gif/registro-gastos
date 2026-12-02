@@ -378,10 +378,20 @@ La diferencia entre .env.example y .env es que el primero muestra qué variables
 
 Un Pull Request sirve para proponer cambios antes de unirlos a la rama principal. En un equipo permite que otros desarrolladores revisen el código, detecten errores y sugieran mejoras antes de aceptarlo. Si todos hicieran `push` directamente a `main`, los cambios podrían entrar sin revisión y causar problemas al resto del proyecto. Aunque hoy hice el proceso solo, pude revisar los archivos modificados en GitHub antes de unirlos.
 
-### Día 91.5
+### Diferencias entre respuestas HTML y JSON y manejo del error 404
 
 La ruta `/gastos` actualmente devuelve una página HTML, no datos separados. Lo pude identificar por el `Content-Type: text/html` y por el contenido que aparece en la pestaña Response.
 
 Una API devolvería los datos en formato JSON, con un `Content-Type: application/json`, para que un programa como React pueda recibirlos y mostrarlos en su propia interfaz.
 
 También vi que cuando solicito el detalle de un gasto que no existe, el servidor devuelve un 404 en formato HTML. En una API se mantendría el código 404, pero la respuesta sería JSON con un mensaje que explique que el gasto no fue encontrado.
+
+### Por qué una función de base de datos puede servir a HTML y JSON
+
+La función `listar_gastos()` se encarga de consultar los gastos en PostgreSQL y devolverlos con `return`, sin preocuparse por cómo se van a mostrar.
+
+Esto permite que diferentes rutas utilicen los mismos datos. Por ejemplo, `/gastos` recibe la lista y la muestra en una plantilla HTML, mientras que `/api/gastos` recibe esa misma lista y la convierte a JSON.
+
+Si `listar_gastos()` usara `print()` en lugar de `return`, los datos se mostrarían en la terminal, pero las rutas no recibirían la lista para trabajar con ella.
+
+Tampoco sería conveniente que devolviera HTML ya armado, porque la API necesita los datos para construir una respuesta JSON. Por eso es mejor que la función de base de datos se encargue únicamente de obtener y devolver los datos, y que cada ruta decida cómo presentarlos.
