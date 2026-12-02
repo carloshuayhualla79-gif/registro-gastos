@@ -399,3 +399,11 @@ def obtener_gasto_api(gasto_id):
     datos = gasto_a_diccionario(gasto)
 
     return jsonify(datos), 200
+
+
+@app.route("/api/categorias", methods=["GET"])
+def obtener_categorias_api():
+    """Devuelve todas las categorías en formato JSON"""
+    categorias = listar_categorias()
+
+    return jsonify(categorias), 200
