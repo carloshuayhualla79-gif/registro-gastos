@@ -395,3 +395,18 @@ Esto permite que diferentes rutas utilicen los mismos datos. Por ejemplo, `/gast
 Si `listar_gastos()` usara `print()` en lugar de `return`, los datos se mostrarían en la terminal, pero las rutas no recibirían la lista para trabajar con ella.
 
 Tampoco sería conveniente que devolviera HTML ya armado, porque la API necesita los datos para construir una respuesta JSON. Por eso es mejor que la función de base de datos se encargue únicamente de obtener y devolver los datos, y que cada ruta decida cómo presentarlos.
+
+### Endpoints de la API
+
+- **GET `/api/gastos`**: Devuelve la lista de gastos en JSON. También permite filtrar por mes usando el parámetro `mes`, con el formato `AAAA-MM` (por ejemplo, `?mes=2026-08`). Si el mes no es válido, devuelve un error 400 en JSON.
+- **GET `/api/gastos/<int:gasto_id>`**: Devuelve los datos de un gasto específico. Si no existe, devuelve un error 404 en JSON.
+- **GET `/api/categorias`**: Devuelve la lista de categorías en JSON.
+- **GET `/api/reporte`**: Devuelve el reporte de gastos en JSON, con los totales por categoría, las categorías con mayor gasto y el promedio. Si todavía no hay gastos, el promedio devuelve `null` en JSON.
+
+### Códigos de respuesta HTTP
+
+- **200:** La solicitud se realizó correctamente. Ejemplo: `GET /api/gastos` devolvió la lista de gastos.
+- **201:** Se creó un recurso correctamente. Todavía no lo vi porque se usa normalmente con el método `POST` y mi API todavía no tiene ningún endpoint con ese método.
+- **400:** La solicitud tiene datos incorrectos o no válidos. Ejemplo: `GET /api/gastos?mes=2026-13` devolvió un error porque el mes no es válido.
+- **404:** No se encontró el recurso solicitado. Ejemplo: `GET /api/gastos/923` y `GET /api/gastos/932` devolvieron un error porque esos gastos no existen.
+- **500:** Ocurrió un error interno en el servidor. No lo vi en mis pruebas y no debería aparecer ante datos inválidos, porque ningún endpoint debe responder 500 en esos casos. Si ocurre, sería un error que debo corregir.
