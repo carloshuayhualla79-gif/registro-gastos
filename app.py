@@ -126,6 +126,22 @@ def obtener_rango_fechas(mes):
         return None, None
 
 
+def obtener_categorias_mayor_gasto(totales):
+    """Devuelve las categorías con el mayor gasto, o una lista vacía si no hay gastos"""
+    if not totales:
+        return []
+
+    mayor_total = max(categoria["total"] for categoria in totales)
+
+    if mayor_total == 0:
+        return []
+
+    return [
+        categoria for categoria in totales
+        if categoria["total"] == mayor_total
+    ]
+
+
 @app.route("/gastos")
 def mostrar_gastos():
     """Muestra los gastos y permite buscar por mes y año, avisa si el mes es inválido"""
@@ -367,16 +383,7 @@ def mostrar_reporte():
     totales = listar_totales_por_categoria()
     promedio = obtener_promedio_gastos()
 
-    hay_gastos = promedio is not None
-    categorias_mayor_gasto = []
-    
-    if hay_gastos and totales:
-        mayor_total = totales[0]["total"]
-
-        categorias_mayor_gasto = [
-            categoria for categoria in totales
-            if categoria["total"] == mayor_total
-        ]
+    categorias_mayor_gasto = obtener_categorias_mayor_gasto(totales)
 
     return render_template(
         "reporte.html",
