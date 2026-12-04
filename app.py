@@ -101,6 +101,14 @@ def gasto_a_diccionario(gasto):
     }
 
 
+def total_a_diccionario(total):
+    """Convierte el total de una categoría en un diccionario listo para JSON"""
+    return {
+        **total,
+        "total": float(total["total"])
+    }
+
+
 @app.route("/")
 def pagina_principal():
     """Muestra la página principal"""
@@ -440,3 +448,29 @@ def obtener_categorias_api():
     categorias = listar_categorias()
 
     return jsonify(categorias), 200
+
+
+@app.route("/api/reporte", methods=["GET"])
+def obtener_reporte_api():
+    """Devuelve el reporte de gastos en formato JSON"""
+    totales = listar_totales_por_categoria()
+    promedio = obtener_promedio_gastos()
+
+    categorias_mayor_gasto = obtener_categorias_mayor_gasto(totales)
+
+    datos_totales = [
+        total_a_diccionario(total) for total in totales
+    ]
+
+    datos_categorias_mayor_gasto = [
+        total_a_diccionario(categoria)
+        for categoria in categorias_mayor_gasto
+    ]
+
+    promedio_json = float(promedio) if promedio is not None else None
+
+    return jsonify({
+        "totales": datos_totales,
+        "categorias_mayor_gasto": datos_categorias_mayor_gasto,
+        "promedio": promedio_json
+    }), 200
