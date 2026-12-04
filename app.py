@@ -107,6 +107,25 @@ def pagina_principal():
     return render_template("inicio.html", nombre="carlos")
 
 
+def obtener_rango_fechas(mes):
+    """Convierte un mes en formato AAAA-MM en un rango de fechas.
+    Devuelve (inicio, fin) si es válido o (None, None) si es inválido."""
+    try:
+        anio, numero_mes = map(int, mes.split("-"))
+
+        inicio = date(anio, numero_mes, 1)
+
+        if numero_mes == 12:
+            fin = date(anio + 1, 1, 1)
+        else:
+            fin = date(anio, numero_mes + 1, 1)
+
+        return inicio, fin
+
+    except (ValueError, TypeError):
+        return None, None
+
+
 @app.route("/gastos")
 def mostrar_gastos():
     """Muestra los gastos y permite buscar por mes y año, avisa si el mes es inválido"""
@@ -114,17 +133,9 @@ def mostrar_gastos():
     error = None
 
     if mes:
-        try:
-            anio, numero_mes = map(int, mes.split("-"))
+        inicio, fin = obtener_rango_fechas(mes)
 
-            inicio = date(anio, numero_mes, 1)
-
-            if numero_mes == 12:
-                fin = date(anio + 1, 1, 1)
-            else:
-                fin = date(anio, numero_mes + 1, 1)
-
-        except (ValueError, TypeError):
+        if inicio is None:
             error = "El mes seleccionado no es válido"
 
             return render_template(
