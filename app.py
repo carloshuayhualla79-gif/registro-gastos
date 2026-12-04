@@ -388,8 +388,23 @@ def mostrar_reporte():
 
 @app.route("/api/gastos", methods=["GET"])
 def obtener_gastos_api():
-    """Devuelve todos los gastos en formato JSON"""
-    gastos = listar_gastos()
+    """Devuelve los gastos en JSON, con opción de filtrar por mes."""
+    mes = request.args.get("mes", "")
+
+    if mes:
+        inicio, fin = obtener_rango_fechas(mes)
+
+        if inicio is None:
+            return jsonify({
+                "error": {
+                    "mensaje": "El mes seleccionado no es válido. Usa el formato AAAA-MM."
+                }
+            }), 400
+
+        gastos = listar_gastos_por_rango(inicio, fin)
+    else:
+        gastos = listar_gastos()
+
     datos = [gasto_a_diccionario(gasto) for gasto in gastos]
 
     return jsonify(datos), 200
