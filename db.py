@@ -83,7 +83,7 @@ def obtener_gasto(gasto_id):
 
 
 def crear_gasto(descripcion, monto, fecha, categoria_id):
-    """Registra un gasto nuevo en la base de datos"""
+    """Registra un gasto nuevo y devuelve su id"""
     conexion = obtener_conexion()
 
     try:
@@ -98,9 +98,15 @@ def crear_gasto(descripcion, monto, fecha, categoria_id):
                         categoria_id
                     )
                     VALUES (%s, %s, %s, %s)
+                    RETURNING id
                     """,
                     (descripcion, monto, fecha, categoria_id)
                 )
+
+                gasto_id = cursor.fetchone()[0]
+
+        return gasto_id
+    
     finally:
         conexion.close()
 
