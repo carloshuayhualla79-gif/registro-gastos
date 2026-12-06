@@ -15,7 +15,7 @@ from db import (
     obtener_promedio_gastos
 )
 import psycopg2
-from psycopg2.errors import UniqueViolation
+from psycopg2.errors import UniqueViolation, ForeignKeyViolation
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
@@ -474,3 +474,49 @@ def obtener_reporte_api():
         "categorias_mayor_gasto": datos_categorias_mayor_gasto,
         "promedio": promedio_json
     }), 200
+
+
+@app.route("/api/gastos", methods=["POST"])
+def crear_gasto_api():
+    """Crea un gasto y devuelve sus datos en formato JSON."""
+    datos = request.get_json()
+
+    if datos is None:
+        return jsonify({
+            "error": {
+                "mensaje": "El cuerpo debe contener JSON válido."
+            }
+        }), 400
+
+    datos_validados, errores = validar_datos_gasto(
+        datos.get("descripcion"),
+        datos.get("monto"),
+        datos.get("fecha"),
+        datos.get("categoria")
+    )
+
+    if errores:
+        return jsonify({
+            "error": {
+                "mensaje": ", ".join(errores)
+            }
+        }), 400
+
+    try:
+        gasto_id = crear_gasto(
+            datos_validados["descripcion"],
+            datos_validados["monto"],
+            datos_validados["fecha"],
+            datos_validados["categoria_id"]
+        )
+
+        gasto = obtener_gasto(gasto_id)
+
+        return jsonify(gasto_a_diccionario(gasto)), 201
+
+    except ForeignKeyViolation:
+        return jsonify({
+            "error": {
+                "mensaje": "La categoría seleccionada no existe."
+            }
+        }), 400
