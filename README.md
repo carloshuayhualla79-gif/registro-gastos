@@ -2,6 +2,26 @@
 
 Aplicación web desarrollada con Flask y PostgreSQL para administrar gastos personales. Permite registrar, consultar, editar y eliminar gastos, administrar categorías y consultar reportes.
 
+## Funcionalidades
+
+- CRUD completo de gastos con validación de datos (montos positivos, fechas y categorías existentes).
+- Administración de categorías.
+- Reporte de gastos por categoría.
+- Interfaz web con plantillas HTML (Jinja2) y CSS propio.
+- API REST en JSON, además de la interfaz web.
+
+## API REST
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/gastos` | Lista los gastos |
+| GET | `/api/gastos/<id>` | Devuelve un gasto (404 si no existe) |
+| POST | `/api/gastos` | Registra un gasto (201 si se crea, 400 si los datos no son válidos) |
+| GET | `/api/categorias` | Lista las categorías |
+| GET | `/api/reporte` | Total de gastos por categoría |
+
+Las decisiones de diseño de la base de datos, la seguridad del formulario y la API están documentadas en [NOTAS.md](NOTAS.md).
+
 ## Tecnologías utilizadas
 
 - Python
