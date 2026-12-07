@@ -479,12 +479,19 @@ def obtener_reporte_api():
 @app.route("/api/gastos", methods=["POST"])
 def crear_gasto_api():
     """Crea un gasto y devuelve sus datos en formato JSON."""
-    datos = request.get_json()
-
-    if datos is None:
+    if not request.is_json:
         return jsonify({
             "error": {
-                "mensaje": "El cuerpo debe contener JSON válido."
+                "mensaje": "El Content-Type debe ser application/json."
+            }
+        }), 400
+
+    datos = request.get_json(silent=True)
+
+    if not isinstance(datos, dict):
+        return jsonify({
+            "error": {
+                "mensaje": "El cuerpo debe contener un objeto JSON."
             }
         }), 400
 
