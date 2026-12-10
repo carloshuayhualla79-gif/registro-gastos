@@ -406,7 +406,15 @@ Tampoco sería conveniente que devolviera HTML ya armado, porque la API necesita
 ### Códigos de respuesta HTTP
 
 - **200:** La solicitud se realizó correctamente. Ejemplo: `GET /api/gastos` devolvió la lista de gastos.
-- **201:** Se creó un recurso correctamente. Todavía no lo vi porque se usa normalmente con el método `POST` y mi API todavía no tiene ningún endpoint con ese método.
+- **201:** La petición se completó y se creó un recurso nuevo. Lo vi al registrar un gasto desde la API, que devolvió el ID 39.
 - **400:** La solicitud tiene datos incorrectos o no válidos. Ejemplo: `GET /api/gastos?mes=2026-13` devolvió un error porque el mes no es válido.
 - **404:** No se encontró el recurso solicitado. Ejemplo: `GET /api/gastos/923` y `GET /api/gastos/932` devolvieron un error porque esos gastos no existen.
-- **500:** Ocurrió un error interno en el servidor. No lo vi en mis pruebas y no debería aparecer ante datos inválidos, porque ningún endpoint debe responder 500 en esos casos. Si ocurre, sería un error que debo corregir.
+- **500:** Ocurre cuando el servidor tiene un error que no pudo manejar. Lo vi al enviar un array como JSON y también al enviar `"descripcion": 123`, que provocó un error al intentar usar `.strip()`.
+
+### Werkzeug Debugger
+
+Cuando ocurre un error 500 en modo depuración, Flask puede mostrar el Werkzeug Debugger con información del error y una consola interactiva. Desde el navegador se puede ejecutar código Python en el servidor, por eso es muy peligroso dejarlo habilitado en producción.
+
+### 96.6 – Validación en el servidor
+
+Aunque React valide los datos, esa validación se puede evitar. Lo comprobé quitando el atributo `required` del campo fecha con F12 y enviando el formulario vacío. Además, con Postman envié peticiones directamente a la API sin pasar por ningún formulario ni React. Por eso Flask también debe validar los datos antes de guardarlos: cualquier cliente puede enviar peticiones directamente al servidor.
