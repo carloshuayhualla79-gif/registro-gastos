@@ -30,22 +30,32 @@ def error_conexion(error):
 
 
 
-def validar_datos_gasto(descripcion, monto_texto, fecha, categoria):
+def validar_datos_gasto(descripcion, monto_entrada, fecha, categoria):
     """Valida y prepara los datos de un gasto para guardarlo."""
     errores = []
 
-    descripcion = (descripcion or "").strip() or None
+    if descripcion is None or isinstance(descripcion, str):
+        descripcion = (descripcion or "").strip() or None
+    else:
+        descripcion = None
+        errores.append("La descripción debe ser texto")
 
     if descripcion and len(descripcion) > 200:
         errores.append(
             "La descripción no puede superar los 200 caracteres"
         )
 
-    try:
-        monto = Decimal(monto_texto)
-    except (InvalidOperation, TypeError, ValueError):
-        monto = None
+    monto = None
+
+    if isinstance(monto_entrada, bool) or not isinstance(
+        monto_entrada, (str, int)
+    ):
         errores.append("El monto debe ser un número válido")
+    else:
+        try:
+            monto = Decimal(monto_entrada)
+        except InvalidOperation:
+            errores.append("El monto debe ser un número válido")
 
     if monto is not None:
         if not monto.is_finite():
@@ -64,23 +74,29 @@ def validar_datos_gasto(descripcion, monto_texto, fecha, categoria):
 
     if not fecha:
         errores.append("Debes ingresar una fecha")
+    elif not isinstance(fecha, str):
+        errores.append("Debes ingresar una fecha válida")
     else:
         try:
             date.fromisoformat(fecha)
-        except (ValueError, TypeError):
+        except ValueError:
             errores.append("Debes ingresar una fecha válida")
 
     categoria_id = None
 
-    if categoria:
+    if not categoria:
+        errores.append("Debes seleccionar una categoría")
+    elif isinstance(categoria, bool):
+        errores.append("Debes seleccionar una categoría válida")
+    elif isinstance(categoria, (str, int)):
         try:
             categoria_id = int(categoria)
-        except (ValueError, TypeError):
+        except ValueError:
             errores.append(
                 "Debes seleccionar una categoría válida"
             )
     else:
-        errores.append("Debes seleccionar una categoría")
+        errores.append("Debes seleccionar una categoría válida")
 
     datos = {
         "descripcion": descripcion,
