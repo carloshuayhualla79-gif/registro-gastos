@@ -422,3 +422,9 @@ Aunque React valide los datos, esa validación se puede evitar. Lo comprobé qui
 ### Respuesta al eliminar un gasto
 
 Elegí responder con **204 No Content** porque confirma que el gasto se eliminó correctamente y no necesita devolver un cuerpo. Si usaba **200 OK**, podía devolver un mensaje o incluso los datos del gasto eliminado, pero eso requería preparar información adicional. Con 204 la respuesta es más simple, aunque pierdo la posibilidad de recibir esos datos en la misma respuesta. Si el gasto no existe, devuelvo 404 Not Found.
+
+### 97.3 - Idempotencia de DELETE
+
+Envié dos veces el mismo DELETE al gasto 40. La primera solicitud respondió 204 porque lo eliminó y la segunda respondió 404 porque ya no existía.
+
+DELETE es idempotente porque, aunque las respuestas sean distintas, el estado final de la base de datos es el mismo: el gasto no existe. La segunda solicitud no produce un cambio adicional.
