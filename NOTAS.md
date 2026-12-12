@@ -418,3 +418,7 @@ Cuando ocurre un error 500 en modo depuración, Flask puede mostrar el Werkzeug 
 ### 96.6 – Validación en el servidor
 
 Aunque React valide los datos, esa validación se puede evitar. Lo comprobé quitando el atributo `required` del campo fecha con F12 y enviando el formulario vacío. Además, con Postman envié peticiones directamente a la API sin pasar por ningún formulario ni React. Por eso Flask también debe validar los datos antes de guardarlos: cualquier cliente puede enviar peticiones directamente al servidor.
+
+### Respuesta al eliminar un gasto
+
+Elegí responder con **204 No Content** porque confirma que el gasto se eliminó correctamente y no necesita devolver un cuerpo. Si usaba **200 OK**, podía devolver un mensaje o incluso los datos del gasto eliminado, pero eso requería preparar información adicional. Con 204 la respuesta es más simple, aunque pierdo la posibilidad de recibir esos datos en la misma respuesta. Si el gasto no existe, devuelvo 404 Not Found.

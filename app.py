@@ -613,3 +613,18 @@ def actualizar_gasto_api(gasto_id):
     gasto_actualizado = obtener_gasto(gasto_id)
 
     return jsonify(gasto_a_diccionario(gasto_actualizado)), 200
+
+
+@app.route("/api/gastos/<int:gasto_id>", methods=["DELETE"])
+def eliminar_gasto_api(gasto_id):
+    """Elimina un gasto y devuelve una respuesta sin contenido."""
+    eliminado = eliminar_gasto(gasto_id)
+
+    if not eliminado:
+        return jsonify({
+            "error": {
+                "mensaje": "El gasto no existe"
+            }
+        }), 404
+
+    return "", 204
