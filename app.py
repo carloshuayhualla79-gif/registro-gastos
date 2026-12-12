@@ -543,3 +543,73 @@ def crear_gasto_api():
                 "mensaje": "La categoría seleccionada no existe."
             }
         }), 400
+
+
+@app.route("/api/gastos/<int:gasto_id>", methods=["PUT"])
+def actualizar_gasto_api(gasto_id):
+    """Actualiza un gasto y devuelve sus datos en formato JSON."""
+    if not request.is_json:
+        return jsonify({
+            "error": {
+                "mensaje": "El Content-Type debe ser application/json."
+            }
+        }), 400
+
+    datos = request.get_json(silent=True)
+
+    if not isinstance(datos, dict):
+        return jsonify({
+            "error": {
+                "mensaje": "El cuerpo debe contener un objeto JSON."
+            }
+        }), 400
+
+    gasto = obtener_gasto(gasto_id)
+
+    if gasto is None:
+        return jsonify({
+            "error": {
+                "mensaje": "El gasto no existe"
+            }
+        }), 404
+
+    datos_validados, errores = validar_datos_gasto(
+        datos.get("descripcion"),
+        datos.get("monto"),
+        datos.get("fecha"),
+        datos.get("categoria")
+    )
+
+    if errores:
+        return jsonify({
+            "error": {
+                "mensaje": ", ".join(errores)
+            }
+        }), 400
+
+    try:
+        actualizado = actualizar_gasto(
+            gasto_id,
+            datos_validados["descripcion"],
+            datos_validados["monto"],
+            datos_validados["fecha"],
+            datos_validados["categoria_id"]
+        )
+
+    except ForeignKeyViolation:
+        return jsonify({
+            "error": {
+                "mensaje": "La categoría seleccionada no existe."
+            }
+        }), 400
+
+    if not actualizado:
+        return jsonify({
+            "error": {
+                "mensaje": "El gasto no existe"
+            }
+        }), 404
+
+    gasto_actualizado = obtener_gasto(gasto_id)
+
+    return jsonify(gasto_a_diccionario(gasto_actualizado)), 200
