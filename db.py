@@ -191,7 +191,7 @@ def eliminar_gasto(gasto_id):
 
 
 def crear_categoria(nombre):
-    """Crea una categoría"""
+    """Crea una categoría y devuelve su ID"""
     conexion = obtener_conexion()
 
     try:
@@ -201,10 +201,14 @@ def crear_categoria(nombre):
                     """
                     INSERT INTO categorias (nombre)
                     VALUES (%s)
+                    RETURNING id
                     """,
                     (nombre,)
                 )
-                
+                categoria_id = cursor.fetchone()[0]
+
+        return categoria_id
+
     finally:
         conexion.close()
 
