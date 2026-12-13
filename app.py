@@ -651,3 +651,41 @@ def eliminar_gasto_api(gasto_id):
         }), 404
 
     return "", 204
+
+
+@app.route("/api/categorias", methods=["POST"])
+def crear_categoria_api():
+    """Crea una categoría y devuelve sus datos en formato JSON."""
+    if not request.is_json:
+        return jsonify({
+            "error": {
+                "mensaje": "El Content-Type debe ser application/json."
+            }
+        }), 400
+
+    datos = request.get_json(silent=True)
+
+    if not isinstance(datos, dict):
+        return jsonify({
+            "error": {
+                "mensaje": "El cuerpo debe contener un objeto JSON."
+            }
+        }), 400
+
+    nombre, errores = validar_nombre_categoria(
+        datos.get("nombre")
+    )
+
+    if errores:
+        return jsonify({
+            "error": {
+                "mensaje": ", ".join(errores)
+            }
+        }), 400
+
+    categoria_id = crear_categoria(nombre)
+
+    return jsonify({
+        "id": categoria_id,
+        "nombre": nombre
+    }), 201
