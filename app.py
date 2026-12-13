@@ -125,6 +125,31 @@ def total_a_diccionario(total):
     }
 
 
+def validar_nombre_categoria(nombre):
+    """Valida y prepara el nombre de una categoría."""
+    errores = []
+
+    if nombre is None:
+        errores.append(
+            "El nombre de la categoría es obligatorio"
+        )
+    elif not isinstance(nombre, str):
+        errores.append(
+            "El nombre de la categoría debe ser texto"
+        )
+    else:
+        nombre = nombre.strip()
+
+        if not nombre:
+            errores.append("El nombre de la categoría es obligatorio")
+        elif len(nombre) > 100:
+            errores.append(
+                "El nombre no puede superar los 100 caracteres"
+            )
+
+    return nombre, errores
+
+
 @app.route("/")
 def pagina_principal():
     """Muestra la página principal"""
@@ -199,18 +224,16 @@ def mostrar_gastos():
 
 @app.route("/categorias", methods=["GET", "POST"])
 def mostrar_categorias():
-    """Muestra las categorías y permite crear una nueva"""
+    """Muestra las categorías y permite crear una nueva."""
     error = None
     nombre = ""
 
     if request.method == "POST":
         nombre = request.form.get("nombre", "")
-        nombre_limpio = nombre.strip()
+        nombre_limpio, errores = validar_nombre_categoria(nombre)
 
-        if not nombre_limpio:
-            error = "El nombre de la categoría es obligatorio"
-        elif len(nombre_limpio) > 100:
-            error = "El nombre no puede superar los 100 caracteres"
+        if errores:
+            error = ", ".join(errores)
         else:
             try:
                 crear_categoria(nombre_limpio)
