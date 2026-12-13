@@ -683,7 +683,17 @@ def crear_categoria_api():
             }
         }), 400
 
-    categoria_id = crear_categoria(nombre)
+    try:
+        categoria_id = crear_categoria(nombre)
+    except UniqueViolation:
+        return jsonify({
+            "error": {
+                "mensaje": (
+                    "Ya existe una categoría con ese nombre. "
+                    "Usa un nombre diferente."
+                )
+            }
+        }), 409
 
     return jsonify({
         "id": categoria_id,
@@ -694,7 +704,18 @@ def crear_categoria_api():
 @app.route("/api/categorias/<int:categoria_id>", methods=["DELETE"])
 def eliminar_categoria_api(categoria_id):
     """Elimina una categoría y devuelve una respuesta sin contenido."""
-    eliminada = eliminar_categoria(categoria_id)
+    try:
+        eliminada = eliminar_categoria(categoria_id)
+    except ForeignKeyViolation:
+        return jsonify({
+            "error": {
+                "mensaje": (
+                    "No se puede eliminar la categoría porque tiene "
+                    "gastos asociados. Elimina o reasigna esos gastos "
+                    "antes de intentarlo nuevamente."
+                )
+            }
+        }), 409
 
     if not eliminada:
         return jsonify({
