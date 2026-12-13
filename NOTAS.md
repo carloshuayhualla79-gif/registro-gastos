@@ -402,13 +402,20 @@ Tampoco sería conveniente que devolviera HTML ya armado, porque la API necesita
 - **GET `/api/gastos/<int:gasto_id>`**: Devuelve los datos de un gasto específico. Si no existe, devuelve un error 404 en JSON.
 - **GET `/api/categorias`**: Devuelve la lista de categorías en JSON.
 - **GET `/api/reporte`**: Devuelve el reporte de gastos en JSON, con los totales por categoría, las categorías con mayor gasto y el promedio. Si todavía no hay gastos, el promedio devuelve `null` en JSON.
+- **POST `/api/gastos`**: Crea un gasto y devuelve sus datos en JSON, incluyendo el ID generado. Si el Content-Type no es JSON, el cuerpo no contiene un objeto JSON o los datos no son válidos, devuelve un error 400 en JSON. Si la categoría no existe, también devuelve 400 en JSON. Si se crea correctamente, devuelve 201.
+- **PUT `/api/gastos/<int:gasto_id>`**: Actualiza los datos de un gasto y devuelve sus datos actualizados en JSON. Si el gasto no existe, devuelve un error 404 en JSON. Si el Content-Type no es JSON, el cuerpo no contiene un objeto JSON o los datos no son válidos, devuelve un error 400 en JSON. Si la categoría no existe, también devuelve 400 en JSON. Si se actualiza correctamente, devuelve 200.
+- **DELETE `/api/gastos/<int:gasto_id>`**: Elimina un gasto y devuelve una respuesta sin contenido (204). Si el gasto no existe, devuelve un error 404 en JSON.
+- **POST `/api/categorias`**: Crea una categoría y devuelve su ID y nombre en JSON. Si el Content-Type no es JSON, el cuerpo no contiene un objeto JSON o el nombre no es válido, devuelve un error 400 en JSON. Si ya existe una categoría con ese nombre, devuelve un error 409 en JSON. Si se crea correctamente, devuelve 201.
+- **DELETE `/api/categorias/<int:categoria_id>`**: Elimina una categoría y devuelve una respuesta sin contenido (204). Si la categoría no existe, devuelve un error 404 en JSON. Si tiene gastos asociados y no se puede eliminar, devuelve un error 409 en JSON.
 
 ### Códigos de respuesta HTTP
 
 - **200:** La solicitud se realizó correctamente. Ejemplo: `GET /api/gastos` devolvió la lista de gastos.
 - **201:** La petición se completó y se creó un recurso nuevo. Lo vi al registrar un gasto desde la API, que devolvió el ID 39.
+- **204:** La solicitud se realizó correctamente, pero no devuelve contenido en la respuesta. Ejemplo: envié dos veces `DELETE /api/gastos/40`; la primera petición devolvió 204 porque eliminó el gasto.
 - **400:** La solicitud tiene datos incorrectos o no válidos. Ejemplo: `GET /api/gastos?mes=2026-13` devolvió un error porque el mes no es válido.
 - **404:** No se encontró el recurso solicitado. Ejemplo: `GET /api/gastos/923` y `GET /api/gastos/932` devolvieron un error porque esos gastos no existen.
+- **409:** Los datos enviados son válidos, pero no se puede completar la operación porque entran en conflicto con el estado actual de la base de datos. Me pasó al enviar `DELETE /api/categorias/1`, porque Comida tenía gastos asociados, y al enviar `POST /api/categorias` con `{"nombre": "Comida"}`, porque ya existía una categoría con ese nombre. A diferencia del 400, el problema no está en los datos enviados, sino en lo que ya existe en la base de datos.
 - **500:** Ocurre cuando el servidor tiene un error que no pudo manejar. Lo vi al enviar un array como JSON y también al enviar `"descripcion": 123`, que provocó un error al intentar usar `.strip()`.
 
 ### Werkzeug Debugger
