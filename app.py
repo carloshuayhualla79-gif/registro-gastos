@@ -689,3 +689,18 @@ def crear_categoria_api():
         "id": categoria_id,
         "nombre": nombre
     }), 201
+
+
+@app.route("/api/categorias/<int:categoria_id>", methods=["DELETE"])
+def eliminar_categoria_api(categoria_id):
+    """Elimina una categoría y devuelve una respuesta sin contenido."""
+    eliminada = eliminar_categoria(categoria_id)
+
+    if not eliminada:
+        return jsonify({
+            "error": {
+                "mensaje": "La categoría no existe"
+            }
+        }), 404
+
+    return "", 204
