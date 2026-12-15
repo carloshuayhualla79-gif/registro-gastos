@@ -29,6 +29,14 @@ def error_conexion(error):
     return render_template("error_db.html"), 503
 
 
+def respuesta_error(mensaje, codigo):
+    """Construye una respuesta de error en formato JSON."""
+    return jsonify({
+        "error": {
+            "mensaje": mensaje
+        }
+    }), codigo
+
 
 def validar_datos_gasto(descripcion, monto_entrada, fecha, categoria):
     """Valida y prepara los datos de un gasto para guardarlo."""
@@ -449,11 +457,10 @@ def obtener_gastos_api():
         inicio, fin = obtener_rango_fechas(mes)
 
         if inicio is None:
-            return jsonify({
-                "error": {
-                    "mensaje": "El mes seleccionado no es válido. Usa el formato AAAA-MM."
-                }
-            }), 400
+            return respuesta_error(
+                "El mes seleccionado no es válido. Usa el formato AAAA-MM.",
+                400
+            )
 
         gastos = listar_gastos_por_rango(inicio, fin)
     else:
@@ -470,11 +477,10 @@ def obtener_gasto_api(gasto_id):
     gasto = obtener_gasto(gasto_id)
 
     if gasto is None:
-        return jsonify({
-            "error": {
-                "mensaje": "El gasto no existe"
-            }
-        }), 404
+        return respuesta_error(
+            "El gasto no existe",
+            404
+        )
 
     datos = gasto_a_diccionario(gasto)
 
@@ -519,20 +525,18 @@ def obtener_reporte_api():
 def crear_gasto_api():
     """Crea un gasto y devuelve sus datos en formato JSON."""
     if not request.is_json:
-        return jsonify({
-            "error": {
-                "mensaje": "El Content-Type debe ser application/json."
-            }
-        }), 400
+        return respuesta_error(
+            "El Content-Type debe ser application/json.",
+            400
+        )
 
     datos = request.get_json(silent=True)
 
     if not isinstance(datos, dict):
-        return jsonify({
-            "error": {
-                "mensaje": "El cuerpo debe contener un objeto JSON."
-            }
-        }), 400
+        return respuesta_error(
+            "El cuerpo debe contener un objeto JSON.",
+            400
+        )
 
     datos_validados, errores = validar_datos_gasto(
         datos.get("descripcion"),
@@ -542,11 +546,10 @@ def crear_gasto_api():
     )
 
     if errores:
-        return jsonify({
-            "error": {
-                "mensaje": ", ".join(errores)
-            }
-        }), 400
+        return respuesta_error(
+            ", ".join(errores),
+            400
+        )
 
     try:
         gasto_id = crear_gasto(
@@ -561,40 +564,36 @@ def crear_gasto_api():
         return jsonify(gasto_a_diccionario(gasto)), 201
 
     except ForeignKeyViolation:
-        return jsonify({
-            "error": {
-                "mensaje": "La categoría seleccionada no existe."
-            }
-        }), 400
+        return respuesta_error(
+            "La categoría seleccionada no existe.",
+            400
+        )
 
 
 @app.route("/api/gastos/<int:gasto_id>", methods=["PUT"])
 def actualizar_gasto_api(gasto_id):
     """Actualiza un gasto y devuelve sus datos en formato JSON."""
     if not request.is_json:
-        return jsonify({
-            "error": {
-                "mensaje": "El Content-Type debe ser application/json."
-            }
-        }), 400
+        return respuesta_error(
+            "El Content-Type debe ser application/json.",
+            400
+        )
 
     datos = request.get_json(silent=True)
 
     if not isinstance(datos, dict):
-        return jsonify({
-            "error": {
-                "mensaje": "El cuerpo debe contener un objeto JSON."
-            }
-        }), 400
+        return respuesta_error(
+            "El cuerpo debe contener un objeto JSON.",
+            400
+        )
 
     gasto = obtener_gasto(gasto_id)
 
     if gasto is None:
-        return jsonify({
-            "error": {
-                "mensaje": "El gasto no existe"
-            }
-        }), 404
+        return respuesta_error(
+            "El gasto no existe",
+            404
+        )
 
     datos_validados, errores = validar_datos_gasto(
         datos.get("descripcion"),
@@ -604,11 +603,10 @@ def actualizar_gasto_api(gasto_id):
     )
 
     if errores:
-        return jsonify({
-            "error": {
-                "mensaje": ", ".join(errores)
-            }
-        }), 400
+        return respuesta_error(
+            ", ".join(errores),
+            400
+        )
 
     try:
         actualizado = actualizar_gasto(
@@ -620,18 +618,16 @@ def actualizar_gasto_api(gasto_id):
         )
 
     except ForeignKeyViolation:
-        return jsonify({
-            "error": {
-                "mensaje": "La categoría seleccionada no existe."
-            }
-        }), 400
+        return respuesta_error(
+            "La categoría seleccionada no existe.",
+            400
+        )
 
     if not actualizado:
-        return jsonify({
-            "error": {
-                "mensaje": "El gasto no existe"
-            }
-        }), 404
+        return respuesta_error(
+            "El gasto no existe",
+            404
+        )
 
     gasto_actualizado = obtener_gasto(gasto_id)
 
@@ -644,11 +640,10 @@ def eliminar_gasto_api(gasto_id):
     eliminado = eliminar_gasto(gasto_id)
 
     if not eliminado:
-        return jsonify({
-            "error": {
-                "mensaje": "El gasto no existe"
-            }
-        }), 404
+        return respuesta_error(
+            "El gasto no existe",
+            404
+        )
 
     return "", 204
 
@@ -657,43 +652,39 @@ def eliminar_gasto_api(gasto_id):
 def crear_categoria_api():
     """Crea una categoría y devuelve sus datos en formato JSON."""
     if not request.is_json:
-        return jsonify({
-            "error": {
-                "mensaje": "El Content-Type debe ser application/json."
-            }
-        }), 400
+        return respuesta_error(
+            "El Content-Type debe ser application/json.",
+            400
+        )
 
     datos = request.get_json(silent=True)
 
     if not isinstance(datos, dict):
-        return jsonify({
-            "error": {
-                "mensaje": "El cuerpo debe contener un objeto JSON."
-            }
-        }), 400
+        return respuesta_error(
+            "El cuerpo debe contener un objeto JSON.",
+            400
+        )
 
     nombre, errores = validar_nombre_categoria(
         datos.get("nombre")
     )
 
     if errores:
-        return jsonify({
-            "error": {
-                "mensaje": ", ".join(errores)
-            }
-        }), 400
+        return respuesta_error(
+            ", ".join(errores),
+            400
+        )
 
     try:
         categoria_id = crear_categoria(nombre)
     except UniqueViolation:
-        return jsonify({
-            "error": {
-                "mensaje": (
-                    "Ya existe una categoría con ese nombre. "
-                    "Usa un nombre diferente."
-                )
-            }
-        }), 409
+        return respuesta_error(
+            (
+                "Ya existe una categoría con ese nombre. "
+                "Usa un nombre diferente."
+            ),
+            409
+        )
 
     return jsonify({
         "id": categoria_id,
@@ -707,21 +698,19 @@ def eliminar_categoria_api(categoria_id):
     try:
         eliminada = eliminar_categoria(categoria_id)
     except ForeignKeyViolation:
-        return jsonify({
-            "error": {
-                "mensaje": (
-                    "No se puede eliminar la categoría porque tiene "
-                    "gastos asociados. Elimina o reasigna esos gastos "
-                    "antes de intentarlo nuevamente."
-                )
-            }
-        }), 409
+        return respuesta_error(
+            (
+                "No se puede eliminar la categoría porque tiene "
+                "gastos asociados. Elimina o reasigna esos gastos "
+                "antes de intentarlo nuevamente."
+            ),
+            409
+        )
 
     if not eliminada:
-        return jsonify({
-            "error": {
-                "mensaje": "La categoría no existe"
-            }
-        }), 404
+        return respuesta_error(
+            "La categoría no existe",
+            404
+        )
 
     return "", 204
