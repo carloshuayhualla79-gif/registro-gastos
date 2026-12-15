@@ -29,11 +29,15 @@ def error_conexion(error):
     return render_template("error_db.html"), 503
 
 
-def respuesta_error(mensaje, codigo):
-    """Construye una respuesta de error en formato JSON."""
+def respuesta_error(mensaje, codigo, campos=None):
+    """Devuelve una respuesta de error en formato JSON."""
+    if campos is None:
+        campos = {}
+
     return jsonify({
         "error": {
-            "mensaje": mensaje
+            "mensaje": mensaje,
+            "campos": campos
         }
     }), codigo
 
@@ -57,18 +61,29 @@ def obtener_datos_json():
     return datos, None
 
 
+def aplanar_errores(errores):
+    """Convierte un diccionario de errores por campo en una lista plana."""
+    return [
+        mensaje
+        for mensajes in errores.values()
+        for mensaje in mensajes
+    ]
+
+
 def validar_datos_gasto(descripcion, monto_entrada, fecha, categoria):
     """Valida y prepara los datos de un gasto para guardarlo."""
-    errores = []
+    errores = {}
 
     if descripcion is None or isinstance(descripcion, str):
         descripcion = (descripcion or "").strip() or None
     else:
         descripcion = None
-        errores.append("La descripción debe ser texto")
+        errores.setdefault("descripcion", []).append(
+            "La descripción debe ser texto"
+        )
 
     if descripcion and len(descripcion) > 200:
-        errores.append(
+        errores.setdefault("descripcion", []).append(
             "La descripción no puede superar los 200 caracteres"
         )
 
@@ -77,53 +92,75 @@ def validar_datos_gasto(descripcion, monto_entrada, fecha, categoria):
     if isinstance(monto_entrada, bool) or not isinstance(
         monto_entrada, (str, int)
     ):
-        errores.append("El monto debe ser un número válido")
+        errores.setdefault("monto", []).append(
+            "El monto debe ser un número válido"
+        )
     else:
         try:
             monto = Decimal(monto_entrada)
         except InvalidOperation:
-            errores.append("El monto debe ser un número válido")
+            errores.setdefault("monto", []).append(
+                "El monto debe ser un número válido"
+            )
 
     if monto is not None:
         if not monto.is_finite():
-            errores.append("El monto debe ser un número finito")
+            errores.setdefault("monto", []).append(
+                "El monto debe ser un número finito"
+            )
         else:
             if monto <= 0:
-                errores.append("El monto debe ser mayor a cero")
+                errores.setdefault("monto", []).append(
+                    "El monto debe ser mayor a cero"
+                )
 
             if monto > Decimal("99999999.99"):
-                errores.append("El monto es demasiado grande")
+                errores.setdefault("monto", []).append(
+                    "El monto es demasiado grande"
+                )
 
             if monto.normalize().as_tuple().exponent < -2:
-                errores.append(
+                errores.setdefault("monto", []).append(
                     "El monto solo puede tener dos decimales"
                 )
 
     if not fecha:
-        errores.append("Debes ingresar una fecha")
+        errores.setdefault("fecha", []).append(
+            "Debes ingresar una fecha"
+        )
     elif not isinstance(fecha, str):
-        errores.append("Debes ingresar una fecha válida")
+        errores.setdefault("fecha", []).append(
+            "Debes ingresar una fecha válida"
+        )
     else:
         try:
             date.fromisoformat(fecha)
         except ValueError:
-            errores.append("Debes ingresar una fecha válida")
+            errores.setdefault("fecha", []).append(
+                "Debes ingresar una fecha válida"
+            )
 
     categoria_id = None
 
     if not categoria:
-        errores.append("Debes seleccionar una categoría")
+        errores.setdefault("categoria", []).append(
+            "Debes seleccionar una categoría"
+        )
     elif isinstance(categoria, bool):
-        errores.append("Debes seleccionar una categoría válida")
+        errores.setdefault("categoria", []).append(
+            "Debes seleccionar una categoría válida"
+        )
     elif isinstance(categoria, (str, int)):
         try:
             categoria_id = int(categoria)
         except ValueError:
-            errores.append(
+            errores.setdefault("categoria", []).append(
                 "Debes seleccionar una categoría válida"
             )
     else:
-        errores.append("Debes seleccionar una categoría válida")
+        errores.setdefault("categoria", []).append(
+            "Debes seleccionar una categoría válida"
+        )
 
     datos = {
         "descripcion": descripcion,
@@ -154,23 +191,25 @@ def total_a_diccionario(total):
 
 def validar_nombre_categoria(nombre):
     """Valida y prepara el nombre de una categoría."""
-    errores = []
+    errores = {}
 
     if nombre is None:
-        errores.append(
+        errores.setdefault("nombre", []).append(
             "El nombre de la categoría es obligatorio"
         )
     elif not isinstance(nombre, str):
-        errores.append(
+        errores.setdefault("nombre", []).append(
             "El nombre de la categoría debe ser texto"
         )
     else:
         nombre = nombre.strip()
 
         if not nombre:
-            errores.append("El nombre de la categoría es obligatorio")
+            errores.setdefault("nombre", []).append(
+                "El nombre de la categoría es obligatorio"
+            )
         elif len(nombre) > 100:
-            errores.append(
+            errores.setdefault("nombre", []).append(
                 "El nombre no puede superar los 100 caracteres"
             )
 
@@ -260,7 +299,8 @@ def mostrar_categorias():
         nombre_limpio, errores = validar_nombre_categoria(nombre)
 
         if errores:
-            error = ", ".join(errores)
+            errores_lista = aplanar_errores(errores)
+            error = ", ".join(errores_lista)
         else:
             try:
                 crear_categoria(nombre_limpio)
@@ -279,7 +319,6 @@ def mostrar_categorias():
         error=error,
         nombre=nombre
     )
-    
 
 
 @app.route("/gastos/nuevo", methods=["GET", "POST"])
@@ -302,15 +341,17 @@ def nuevo_gasto():
             try:
                 crear_gasto(**datos)
             except psycopg2.errors.ForeignKeyViolation:
-                errores.append(
+                errores.setdefault("categoria", []).append(
                     "La categoría seleccionada no existe. "
                     "Selecciona otra categoría."
                 )
 
         if errores:
+            errores_lista = aplanar_errores(errores)
+
             return render_template(
                 "formulario_gasto.html",
-                errores=errores,
+                errores=errores_lista,
                 descripcion=descripcion,
                 monto=monto_texto,
                 fecha=fecha,
@@ -368,8 +409,10 @@ def editar_gasto(gasto_id):
                     gasto_id, **datos
                 )
             except psycopg2.errors.ForeignKeyViolation:
-                errores.append("La categoría seleccionada no existe. "
-                                "Selecciona otra categoría.")
+                errores.setdefault("categoria", []).append(
+                    "La categoría seleccionada no existe. "
+                    "Selecciona otra categoría."
+                )
             else:
                 if not actualizado:
                     abort(404)
@@ -378,9 +421,11 @@ def editar_gasto(gasto_id):
                     url_for("detalle_gasto", gasto_id=gasto_id)
                 )
 
+        errores_lista = aplanar_errores(errores)
+
         return render_template(
             "formulario_gasto.html",
-            errores=errores,
+            errores=errores_lista,
             descripcion=descripcion,
             monto=monto_texto,
             fecha=fecha,
@@ -557,8 +602,9 @@ def crear_gasto_api():
 
     if errores:
         return respuesta_error(
-            ", ".join(errores),
-            400
+            "Los datos del gasto no son válidos.",
+            400,
+            errores
         )
 
     try:
@@ -605,8 +651,9 @@ def actualizar_gasto_api(gasto_id):
 
     if errores:
         return respuesta_error(
-            ", ".join(errores),
-            400
+            "Los datos del gasto no son válidos.",
+            400,
+            errores
         )
 
     try:
@@ -663,8 +710,9 @@ def crear_categoria_api():
 
     if errores:
         return respuesta_error(
-            ", ".join(errores),
-            400
+            "Los datos de la categoría no son válidos.",
+            400,
+            errores
         )
 
     try:
