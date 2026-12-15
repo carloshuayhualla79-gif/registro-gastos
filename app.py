@@ -38,6 +38,25 @@ def respuesta_error(mensaje, codigo):
     }), codigo
 
 
+def obtener_datos_json():
+    """Obtiene y valida el cuerpo JSON de una petición."""
+    if not request.is_json:
+        return None, respuesta_error(
+            "El Content-Type debe ser application/json.",
+            400
+        )
+
+    datos = request.get_json(silent=True)
+
+    if not isinstance(datos, dict):
+        return None, respuesta_error(
+            "El cuerpo debe contener un objeto JSON.",
+            400
+        )
+
+    return datos, None
+
+
 def validar_datos_gasto(descripcion, monto_entrada, fecha, categoria):
     """Valida y prepara los datos de un gasto para guardarlo."""
     errores = []
@@ -524,19 +543,10 @@ def obtener_reporte_api():
 @app.route("/api/gastos", methods=["POST"])
 def crear_gasto_api():
     """Crea un gasto y devuelve sus datos en formato JSON."""
-    if not request.is_json:
-        return respuesta_error(
-            "El Content-Type debe ser application/json.",
-            400
-        )
+    datos, error = obtener_datos_json()
 
-    datos = request.get_json(silent=True)
-
-    if not isinstance(datos, dict):
-        return respuesta_error(
-            "El cuerpo debe contener un objeto JSON.",
-            400
-        )
+    if error is not None:
+        return error
 
     datos_validados, errores = validar_datos_gasto(
         datos.get("descripcion"),
@@ -573,19 +583,10 @@ def crear_gasto_api():
 @app.route("/api/gastos/<int:gasto_id>", methods=["PUT"])
 def actualizar_gasto_api(gasto_id):
     """Actualiza un gasto y devuelve sus datos en formato JSON."""
-    if not request.is_json:
-        return respuesta_error(
-            "El Content-Type debe ser application/json.",
-            400
-        )
+    datos, error = obtener_datos_json()
 
-    datos = request.get_json(silent=True)
-
-    if not isinstance(datos, dict):
-        return respuesta_error(
-            "El cuerpo debe contener un objeto JSON.",
-            400
-        )
+    if error is not None:
+        return error
 
     gasto = obtener_gasto(gasto_id)
 
@@ -651,19 +652,10 @@ def eliminar_gasto_api(gasto_id):
 @app.route("/api/categorias", methods=["POST"])
 def crear_categoria_api():
     """Crea una categoría y devuelve sus datos en formato JSON."""
-    if not request.is_json:
-        return respuesta_error(
-            "El Content-Type debe ser application/json.",
-            400
-        )
+    datos, error = obtener_datos_json()
 
-    datos = request.get_json(silent=True)
-
-    if not isinstance(datos, dict):
-        return respuesta_error(
-            "El cuerpo debe contener un objeto JSON.",
-            400
-        )
+    if error is not None:
+        return error
 
     nombre, errores = validar_nombre_categoria(
         datos.get("nombre")
