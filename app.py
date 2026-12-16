@@ -22,6 +22,42 @@ from decimal import Decimal, InvalidOperation
 app = Flask(__name__)
 
 
+def es_ruta_api():
+    """Indica si la petición pertenece a la API."""
+    return request.path.startswith("/api/")
+
+
+@app.errorhandler(404)
+def manejar_error_404(error):
+    """Devuelve los errores 404 de la API en JSON y conserva los HTML."""
+    if es_ruta_api():
+        return respuesta_error("La ruta de la API no existe.", 404)
+
+    return error
+
+
+@app.errorhandler(405)
+def manejar_error_405(error):
+    """Devuelve los errores 405 de la API en JSON y conserva los HTML."""
+    if es_ruta_api():
+        respuesta, codigo = respuesta_error(
+            "Método no permitido.", 405
+        )
+        cabeceras = {"Allow": ", ".join(error.valid_methods)}
+        return respuesta, codigo, cabeceras
+
+    return error
+
+
+@app.errorhandler(500)
+def manejar_error_500(error):
+    """Devuelve los errores 500 de la API en JSON y conserva los HTML."""
+    if es_ruta_api():
+        return respuesta_error("Error interno del servidor.", 500)
+
+    return error
+
+
 @app.errorhandler(psycopg2.OperationalError)
 def error_conexion(error):
     """Muestra una página cuando falla la conexión"""
