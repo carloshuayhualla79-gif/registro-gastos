@@ -435,3 +435,11 @@ Elegí responder con **204 No Content** porque confirma que el gasto se eliminó
 Envié dos veces el mismo DELETE al gasto 40. La primera solicitud respondió 204 porque lo eliminó y la segunda respondió 404 porque ya no existía.
 
 DELETE es idempotente porque, aunque las respuestas sean distintas, el estado final de la base de datos es el mismo: el gasto no existe. La segunda solicitud no produce un cambio adicional.
+
+## CORS
+
+CORS (Cross-Origin Resource Sharing) es un mecanismo que controla qué orígenes pueden acceder a las respuestas de una API desde el navegador. Un origen está formado por el protocolo, el dominio o dirección IP y el puerto. Por eso, `http://localhost:5173` y `http://localhost:8000` son orígenes distintos aunque estén en la misma computadora.
+
+En Flask lo configuré con `flask-cors`, permitiendo únicamente `http://localhost:5173` y limitándolo a las rutas `/api/`. Al hacer las pruebas con `curl.exe`, comprobé que Flask devuelve `200 OK` y los mismos datos aunque el origen no esté permitido. La diferencia está en la cabecera `Access-Control-Allow-Origin`. Esto me permitió entender que quien bloquea el acceso a la respuesta es el navegador, no Flask. El navegador revisa si el origen está autorizado antes de permitir que JavaScript lea los datos.
+
+Permitir cualquier origen (`*`) no es buena idea en un proyecto real porque una página maliciosa que el usuario visite podría ejecutar JavaScript en su navegador y leer las respuestas de mi API. CORS protege al usuario de ese acceso desde páginas de otros orígenes. También comprobé que `curl` puede recibir los datos sin importar el origen enviado, porque no aplica las restricciones CORS del navegador. Esto demuestra que CORS no protege al servidor ni impide que otras herramientas o clientes envíen solicitudes directamente.
