@@ -18,8 +18,18 @@ import psycopg2
 from psycopg2.errors import UniqueViolation, ForeignKeyViolation
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from flask_cors import CORS
 
 app = Flask(__name__)
+
+CORS(
+    app,
+    resources={
+        r"/api/*": {
+            "origins": ["http://localhost:5173"]
+        }
+    }
+)
 
 
 def es_ruta_api():
