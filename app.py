@@ -60,8 +60,14 @@ def manejar_error_500(error):
 
 @app.errorhandler(psycopg2.OperationalError)
 def error_conexion(error):
-    """Muestra una página cuando falla la conexión"""
+    """Devuelve un error JSON para la API y HTML para las rutas normales."""
     app.logger.error("Error de conexion a PostgreSql: %s", error)
+
+    if es_ruta_api():
+        return respuesta_error(
+            "No se pudo conectar con la base de datos.", 503
+        )
+
     return render_template("error_db.html"), 503
 
 
