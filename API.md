@@ -4,8 +4,8 @@
 
 | Método | Ruta | Qué recibe | Qué devuelve | Códigos posibles |
 |---|---|---|---|---|
-| GET | `/api/gastos` | Parámetro opcional `mes` con formato `AAAA-MM`, por ejemplo, `2026-12`. | Lista de gastos en JSON. | 200, 400 |
-| GET | `/api/gastos/<gasto_id>` | ID del gasto en la ruta. | Datos del gasto en JSON. | 200, 404 |
+| GET | `/api/gastos` | Parámetro opcional `mes` con formato `AAAA-MM`, por ejemplo, `2026-12`. | Lista de gastos en JSON. Cada gasto incluye el nombre de la categoría, pero no su ID. | 200, 400 |
+| GET | `/api/gastos/<gasto_id>` | ID del gasto en la ruta. | Datos de un gasto en JSON, incluyendo el nombre y el ID de su categoría. | 200, 404 |
 | GET | `/api/categorias` | No recibe datos. | Lista de categorías en JSON. | 200 |
 | GET | `/api/reporte` | No recibe datos. | JSON con `totales`, `categorias_mayor_gasto` y `promedio`. El promedio será `null` si no hay gastos registrados. | 200 |
 | POST | `/api/gastos` | Objeto JSON con `descripcion`, `monto`, `fecha` y `categoria`. Requiere la cabecera `Content-Type: application/json`. | Datos del gasto creado, incluido su ID. | 201, 400 |
@@ -13,8 +13,6 @@
 | DELETE | `/api/gastos/<gasto_id>` | ID del gasto en la ruta. | Respuesta sin contenido. | 204, 404 |
 | POST | `/api/categorias` | Objeto JSON con `nombre`. Requiere la cabecera `Content-Type: application/json`. | ID y nombre de la categoría creada. | 201, 400, 409 |
 | DELETE | `/api/categorias/<categoria_id>` | ID de la categoría en la ruta. | Respuesta sin contenido. | 204, 404, 409 |
-
-Cualquier endpoint puede devolver 503 si no se puede establecer conexión con PostgreSQL.
 
 ## Códigos de respuesta
 
@@ -28,7 +26,7 @@ Cualquier endpoint puede devolver 503 si no se puede establecer conexión con Po
 - **500:** Ocurrió un error interno al procesar la solicitud.
 - **503:** No se pudo establecer conexión con PostgreSQL.
 
-Cualquier endpoint puede devolver los códigos **405** y **500**.
+Los endpoints de la API también pueden devolver los códigos 404, 405 y 500 por errores generales. Si ocurre un problema de conexión con PostgreSQL, pueden devolver el código 503.
 
 ## Formato de errores
 
@@ -50,3 +48,349 @@ En las tres validaciones de datos (crear gasto, actualizar gasto y crear categor
 - Para filtrar gastos por mes, se utiliza el parámetro opcional `mes` con formato `AAAA-MM`, por ejemplo, `2026-12`.
 - Para crear o actualizar un gasto, se deben enviar los campos `descripcion`, `monto`, `fecha` y `categoria`, junto con la cabecera `Content-Type: application/json`.
 - Para crear una categoría, se debe enviar el campo `nombre` junto con la cabecera `Content-Type: application/json`.
+
+## Ejemplos
+
+### 1. GET `/api/gastos`
+
+Lista los gastos registrados durante diciembre de 2026.
+
+**Petición:**
+
+```powershell
+curl.exe -i "http://localhost:5000/api/gastos?mes=2026-12"
+```
+
+**Respuesta real:**
+
+```http
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.10.0
+Date: Fri, 18 Dec 2026 06:34:15 GMT
+Content-Type: application/json
+Content-Length: 391
+Access-Control-Allow-Origin: http://localhost:5173
+Connection: close
+```
+
+```json
+[
+  {
+    "categoria": "Comida",
+    "descripcion": "Chaufita",
+    "fecha": "2026-12-10",
+    "id": 43,
+    "monto": 25.0
+  },
+  {
+    "categoria": "Estudios",
+    "descripcion": "PRUEBA FORMULARIO 96",
+    "fecha": "2026-12-05",
+    "id": 38,
+    "monto": 123.0
+  },
+  {
+    "categoria": "Ropa",
+    "descripcion": "Jean",
+    "fecha": "2026-12-01",
+    "id": 37,
+    "monto": 130.0
+  }
+]
+```
+
+### 2. GET `/api/gastos/<gasto_id>`
+
+**Petición:**
+
+```powershell
+curl.exe -i http://localhost:5000/api/gastos/43
+```
+
+**Respuesta real:**
+
+```http
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.10.0
+Date: Fri, 18 Dec 2026 05:33:45 GMT
+Content-Type: application/json
+Content-Length: 132
+Access-Control-Allow-Origin: http://localhost:5173
+Connection: close
+```
+
+```json
+{
+  "categoria": "Comida",
+  "categoria_id": 1,
+  "descripcion": "Chaufita",
+  "fecha": "2026-12-10",
+  "id": 43,
+  "monto": 25.0
+}
+```
+
+### 3. GET `/api/categorias`
+
+**Petición:**
+
+```powershell
+curl.exe -i http://localhost:5000/api/categorias
+```
+
+**Respuesta real:**
+
+```http
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.10.0
+Date: Fri, 18 Dec 2026 05:34:13 GMT
+Content-Type: application/json
+Content-Length: 286
+Access-Control-Allow-Origin: http://localhost:5173
+Connection: close
+```
+
+```json
+[
+  {
+    "id": 1,
+    "nombre": "Comida"
+  },
+  {
+    "id": 5,
+    "nombre": "Entretenimiento"
+  },
+  {
+    "id": 3,
+    "nombre": "Estudios"
+  },
+  {
+    "id": 4,
+    "nombre": "Ropa"
+  },
+  {
+    "id": 16,
+    "nombre": "Salud"
+  },
+  {
+    "id": 2,
+    "nombre": "Transporte"
+  }
+]
+```
+
+### 4. GET `/api/reporte`
+
+**Petición:**
+
+```powershell
+curl.exe -i http://localhost:5000/api/reporte
+```
+
+**Respuesta real:**
+
+```http
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.10.0
+Date: Fri, 18 Dec 2026 05:36:43 GMT
+Content-Type: application/json
+Content-Length: 524
+Access-Control-Allow-Origin: http://localhost:5173
+Connection: close
+```
+
+```json
+{
+  "categorias_mayor_gasto": [
+    {
+      "categoria": "Ropa",
+      "total": 481.0
+    }
+  ],
+  "promedio": 35.05,
+  "totales": [
+    {
+      "categoria": "Ropa",
+      "total": 481.0
+    },
+    {
+      "categoria": "Estudios",
+      "total": 228.0
+    },
+    {
+      "categoria": "Comida",
+      "total": 219.0
+    },
+    {
+      "categoria": "Entretenimiento",
+      "total": 50.0
+    },
+    {
+      "categoria": "Transporte",
+      "total": 38.5
+    },
+    {
+      "categoria": "Salud",
+      "total": 0.0
+    }
+  ]
+}
+```
+
+### 5. POST `/api/gastos`
+
+Crea un nuevo gasto.
+
+**Cuerpo de la petición:** [datos-post-gasto.json](ejemplos_api/datos-post-gasto.json)
+
+El archivo JSON se encuentra en la carpeta `ejemplos_api/` del proyecto. Ejecuta el comando desde la raíz del repositorio.
+
+**Petición:**
+
+```powershell
+curl.exe -i -X POST http://localhost:5000/api/gastos `
+  -H "Content-Type: application/json" `
+  --data-binary "@ejemplos_api/datos-post-gasto.json"
+```
+
+**Respuesta real:**
+
+```http
+HTTP/1.1 201 CREATED
+Server: Werkzeug/3.1.9 Python/3.10.0
+Date: Fri, 18 Dec 2026 06:03:48 GMT
+Content-Type: application/json
+Content-Length: 152
+Access-Control-Allow-Origin: http://localhost:5173
+Connection: close
+```
+
+```json
+{
+  "categoria": "Comida",
+  "categoria_id": 1,
+  "descripcion": "Prueba documentaci\u00f3n API",
+  "fecha": "2026-12-18",
+  "id": 47,
+  "monto": 1.5
+}
+```
+
+### 6. PUT `/api/gastos/<gasto_id>`
+
+Actualiza un gasto existente.
+El ID `47` corresponde al gasto creado en el ejemplo 5. Si ejecutas el ejemplo en tu propia base de datos, utiliza el ID que recibiste al crear tu gasto.
+
+**Cuerpo de la petición:** [datos-put-gasto.json](ejemplos_api/datos-put-gasto.json)
+
+El archivo JSON se encuentra en la carpeta `ejemplos_api/` del proyecto. Ejecuta el comando desde la raíz del repositorio.
+
+**Petición:**
+
+```powershell
+curl.exe -i -X PUT http://localhost:5000/api/gastos/47 `
+  -H "Content-Type: application/json" `
+  --data-binary "@ejemplos_api/datos-put-gasto.json"
+```
+
+**Respuesta real:**
+
+```http
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.10.0
+Date: Fri, 18 Dec 2026 06:06:07 GMT
+Content-Type: application/json
+Content-Length: 164
+Access-Control-Allow-Origin: http://localhost:5173
+Connection: close
+```
+
+```json
+{
+  "categoria": "Comida",
+  "categoria_id": 1,
+  "descripcion": "Prueba documentaci\u00f3n API actualizada",
+  "fecha": "2026-12-18",
+  "id": 47,
+  "monto": 2.5
+}
+```
+
+### 7. DELETE `/api/gastos/<gasto_id>`
+
+Elimina un gasto existente.
+El ID `47` corresponde al gasto creado en el ejemplo 5. Si ejecutas el ejemplo en tu propia base de datos, utiliza el ID que recibiste al crear tu gasto.
+
+**Petición:**
+
+```powershell
+curl.exe -i -X DELETE http://localhost:5000/api/gastos/47
+```
+
+**Respuesta real:**
+
+```http
+HTTP/1.1 204 NO CONTENT
+Server: Werkzeug/3.1.9 Python/3.10.0
+Date: Fri, 18 Dec 2026 06:06:40 GMT
+Content-Type: text/html; charset=utf-8
+Access-Control-Allow-Origin: http://localhost:5173
+Connection: close
+```
+
+### 8. POST `/api/categorias`
+
+Crea una nueva categoría.
+
+**Cuerpo de la petición:** [datos-post-categoria.json](ejemplos_api/datos-post-categoria.json)
+
+El archivo JSON se encuentra en la carpeta `ejemplos_api/` del proyecto. Ejecuta el comando desde la raíz del repositorio.
+
+**Petición:**
+
+```powershell
+curl.exe -i -X POST http://localhost:5000/api/categorias `
+  -H "Content-Type: application/json" `
+  --data-binary "@ejemplos_api/datos-post-categoria.json"
+```
+
+**Respuesta real:**
+
+```http
+HTTP/1.1 201 CREATED
+Server: Werkzeug/3.1.9 Python/3.10.0
+Date: Fri, 18 Dec 2026 06:25:07 GMT
+Content-Type: application/json
+Content-Length: 71
+Access-Control-Allow-Origin: http://localhost:5173
+Connection: close
+```
+
+```json
+{
+  "id": 30,
+  "nombre": "Prueba documentaci\u00f3n API 2026-12-18"
+}
+```
+
+### 9. DELETE `/api/categorias/<categoria_id>`
+
+Elimina una categoría existente que no tenga gastos asociados.
+El ID `30` corresponde a la categoría creada en el ejemplo 8. Si ejecutas el ejemplo en tu propia base de datos, utiliza el ID que recibiste al crear tu categoría.
+
+**Petición:**
+
+```powershell
+curl.exe -i -X DELETE http://localhost:5000/api/categorias/30
+```
+
+**Respuesta real:**
+
+```http
+HTTP/1.1 204 NO CONTENT
+Server: Werkzeug/3.1.9 Python/3.10.0
+Date: Fri, 18 Dec 2026 06:25:53 GMT
+Content-Type: text/html; charset=utf-8
+Access-Control-Allow-Origin: http://localhost:5173
+Connection: close
+```
