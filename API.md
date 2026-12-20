@@ -394,3 +394,101 @@ Content-Type: text/html; charset=utf-8
 Access-Control-Allow-Origin: http://localhost:5173
 Connection: close
 ```
+
+### 10. GET `/api/ruta-inexistente`
+
+Prueba el error 404 al consultar una ruta de API que no existe.
+
+**Petición:**
+
+```powershell
+curl.exe -i http://localhost:5000/api/ruta-inexistente
+```
+
+**Respuesta real:**
+
+```http
+HTTP/1.1 404 NOT FOUND
+Server: Werkzeug/3.1.9 Python/3.10.0
+Date: Sun, 20 Dec 2026 22:25:26 GMT
+Content-Type: application/json
+Content-Length: 85
+Access-Control-Allow-Origin: http://localhost:5173
+Connection: close
+```
+
+```json
+{
+  "error": {
+    "campos": {},
+    "mensaje": "La ruta de la API no existe."
+  }
+}
+```
+
+### 11. POST `/api/categorias`
+Prueba el error 400 al intentar crear una categoría sin enviar el nombre.
+
+**Petición:**
+
+```powershell
+curl.exe -i -X POST http://localhost:5000/api/categorias `
+  -H "Content-Type: application/json" `
+  --data-binary "@ejemplos_api/datos-post-categoria-vacio.json"
+```
+
+**Respuesta real:**
+
+```http
+HTTP/1.1 400 BAD REQUEST
+Server: Werkzeug/3.1.9 Python/3.10.0
+Date: Sun, 20 Dec 2026 22:25:48 GMT
+Content-Type: application/json
+Content-Length: 195
+Access-Control-Allow-Origin: http://localhost:5173
+Connection: close
+```
+
+```json
+{
+  "error": {
+    "campos": {
+      "nombre": [
+        "El nombre de la categor\u00eda es obligatorio"
+      ]
+    },
+    "mensaje": "Los datos de la categor\u00eda no son v\u00e1lidos."
+  }
+}
+```
+
+### 12. DELETE `/api/categorias/1`
+
+Prueba el error 409 al intentar eliminar una categoría que tiene gastos asociados.
+
+**Petición:**
+
+```powershell
+curl.exe -i -X DELETE http://localhost:5000/api/categorias/1
+```
+
+**Respuesta real:**
+
+```http
+HTTP/1.1 409 CONFLICT
+Server: Werkzeug/3.1.9 Python/3.10.0
+Date: Sun, 20 Dec 2026 22:26:09 GMT
+Content-Type: application/json
+Content-Length: 189
+Access-Control-Allow-Origin: http://localhost:5173
+Connection: close
+```
+
+```json
+{
+  "error": {
+    "campos": {},
+    "mensaje": "No se puede eliminar la categor\u00eda porque tiene gastos asociados. Elimina o reasigna esos gastos antes de intentarlo nuevamente."
+  }
+}
+```
