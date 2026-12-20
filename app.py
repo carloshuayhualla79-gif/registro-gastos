@@ -18,69 +18,201 @@ import psycopg2
 from psycopg2.errors import UniqueViolation, ForeignKeyViolation
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from flask_cors import CORS
 
 app = Flask(__name__)
+
+CORS(
+    app,
+    resources={
+        r"/api/*": {
+            "origins": ["http://localhost:5173"]
+        }
+    }
+)
+
+
+def es_ruta_api():
+    """Indica si la petición pertenece a la API."""
+    return request.path.startswith("/api/")
+
+
+@app.errorhandler(404)
+def manejar_error_404(error):
+    """Devuelve los errores 404 de la API en JSON y conserva los HTML."""
+    if es_ruta_api():
+        return respuesta_error("La ruta de la API no existe.", 404)
+
+    return error
+
+
+@app.errorhandler(405)
+def manejar_error_405(error):
+    """Devuelve los errores 405 de la API en JSON y conserva los HTML."""
+    if es_ruta_api():
+        respuesta, codigo = respuesta_error(
+            "Método no permitido.", 405
+        )
+        cabeceras = {"Allow": ", ".join(error.valid_methods)}
+        return respuesta, codigo, cabeceras
+
+    return error
+
+
+@app.errorhandler(500)
+def manejar_error_500(error):
+    """Devuelve los errores 500 de la API en JSON y conserva los HTML."""
+    if es_ruta_api():
+        return respuesta_error("Error interno del servidor.", 500)
+
+    return error
 
 
 @app.errorhandler(psycopg2.OperationalError)
 def error_conexion(error):
-    """Muestra una página cuando falla la conexión"""
+    """Devuelve un error JSON para la API y HTML para las rutas normales."""
     app.logger.error("Error de conexion a PostgreSql: %s", error)
+
+    if es_ruta_api():
+        return respuesta_error(
+            "No se pudo conectar con la base de datos.", 503
+        )
+
     return render_template("error_db.html"), 503
 
 
+def respuesta_error(mensaje, codigo, campos=None):
+    """Devuelve una respuesta de error en formato JSON."""
+    if campos is None:
+        campos = {}
 
-def validar_datos_gasto(descripcion, monto_texto, fecha, categoria):
+    return jsonify({
+        "error": {
+            "mensaje": mensaje,
+            "campos": campos
+        }
+    }), codigo
+
+
+def obtener_datos_json():
+    """Obtiene y valida el cuerpo JSON de una petición."""
+    if not request.is_json:
+        return None, respuesta_error(
+            "El Content-Type debe ser application/json.",
+            400
+        )
+
+    datos = request.get_json(silent=True)
+
+    if not isinstance(datos, dict):
+        return None, respuesta_error(
+            "El cuerpo debe contener un objeto JSON.",
+            400
+        )
+
+    return datos, None
+
+
+def aplanar_errores(errores):
+    """Convierte un diccionario de errores por campo en una lista plana."""
+    return [
+        mensaje
+        for mensajes in errores.values()
+        for mensaje in mensajes
+    ]
+
+
+def validar_datos_gasto(descripcion, monto_entrada, fecha, categoria):
     """Valida y prepara los datos de un gasto para guardarlo."""
-    errores = []
+    errores = {}
 
-    descripcion = (descripcion or "").strip() or None
+    if descripcion is None or isinstance(descripcion, str):
+        descripcion = (descripcion or "").strip() or None
+    else:
+        descripcion = None
+        errores.setdefault("descripcion", []).append(
+            "La descripción debe ser texto"
+        )
 
     if descripcion and len(descripcion) > 200:
-        errores.append(
+        errores.setdefault("descripcion", []).append(
             "La descripción no puede superar los 200 caracteres"
         )
 
-    try:
-        monto = Decimal(monto_texto)
-    except (InvalidOperation, TypeError, ValueError):
-        monto = None
-        errores.append("El monto debe ser un número válido")
+    monto = None
+
+    if isinstance(monto_entrada, bool) or not isinstance(
+        monto_entrada, (str, int)
+    ):
+        errores.setdefault("monto", []).append(
+            "El monto debe ser un número válido"
+        )
+    else:
+        try:
+            monto = Decimal(monto_entrada)
+        except InvalidOperation:
+            errores.setdefault("monto", []).append(
+                "El monto debe ser un número válido"
+            )
 
     if monto is not None:
         if not monto.is_finite():
-            errores.append("El monto debe ser un número finito")
+            errores.setdefault("monto", []).append(
+                "El monto debe ser un número finito"
+            )
         else:
             if monto <= 0:
-                errores.append("El monto debe ser mayor a cero")
+                errores.setdefault("monto", []).append(
+                    "El monto debe ser mayor a cero"
+                )
 
             if monto > Decimal("99999999.99"):
-                errores.append("El monto es demasiado grande")
+                errores.setdefault("monto", []).append(
+                    "El monto es demasiado grande"
+                )
 
             if monto.normalize().as_tuple().exponent < -2:
-                errores.append(
+                errores.setdefault("monto", []).append(
                     "El monto solo puede tener dos decimales"
                 )
 
     if not fecha:
-        errores.append("Debes ingresar una fecha")
+        errores.setdefault("fecha", []).append(
+            "Debes ingresar una fecha"
+        )
+    elif not isinstance(fecha, str):
+        errores.setdefault("fecha", []).append(
+            "Debes ingresar una fecha válida"
+        )
     else:
         try:
             date.fromisoformat(fecha)
-        except (ValueError, TypeError):
-            errores.append("Debes ingresar una fecha válida")
+        except ValueError:
+            errores.setdefault("fecha", []).append(
+                "Debes ingresar una fecha válida"
+            )
 
     categoria_id = None
 
-    if categoria:
+    if not categoria:
+        errores.setdefault("categoria", []).append(
+            "Debes seleccionar una categoría"
+        )
+    elif isinstance(categoria, bool):
+        errores.setdefault("categoria", []).append(
+            "Debes seleccionar una categoría válida"
+        )
+    elif isinstance(categoria, (str, int)):
         try:
             categoria_id = int(categoria)
-        except (ValueError, TypeError):
-            errores.append(
+        except ValueError:
+            errores.setdefault("categoria", []).append(
                 "Debes seleccionar una categoría válida"
             )
     else:
-        errores.append("Debes seleccionar una categoría")
+        errores.setdefault("categoria", []).append(
+            "Debes seleccionar una categoría válida"
+        )
 
     datos = {
         "descripcion": descripcion,
@@ -107,6 +239,33 @@ def total_a_diccionario(total):
         **total,
         "total": float(total["total"])
     }
+
+
+def validar_nombre_categoria(nombre):
+    """Valida y prepara el nombre de una categoría."""
+    errores = {}
+
+    if nombre is None:
+        errores.setdefault("nombre", []).append(
+            "El nombre de la categoría es obligatorio"
+        )
+    elif not isinstance(nombre, str):
+        errores.setdefault("nombre", []).append(
+            "El nombre de la categoría debe ser texto"
+        )
+    else:
+        nombre = nombre.strip()
+
+        if not nombre:
+            errores.setdefault("nombre", []).append(
+                "El nombre de la categoría es obligatorio"
+            )
+        elif len(nombre) > 100:
+            errores.setdefault("nombre", []).append(
+                "El nombre no puede superar los 100 caracteres"
+            )
+
+    return nombre, errores
 
 
 @app.route("/")
@@ -183,18 +342,17 @@ def mostrar_gastos():
 
 @app.route("/categorias", methods=["GET", "POST"])
 def mostrar_categorias():
-    """Muestra las categorías y permite crear una nueva"""
+    """Muestra las categorías y permite crear una nueva."""
     error = None
     nombre = ""
 
     if request.method == "POST":
         nombre = request.form.get("nombre", "")
-        nombre_limpio = nombre.strip()
+        nombre_limpio, errores = validar_nombre_categoria(nombre)
 
-        if not nombre_limpio:
-            error = "El nombre de la categoría es obligatorio"
-        elif len(nombre_limpio) > 100:
-            error = "El nombre no puede superar los 100 caracteres"
+        if errores:
+            errores_lista = aplanar_errores(errores)
+            error = ", ".join(errores_lista)
         else:
             try:
                 crear_categoria(nombre_limpio)
@@ -213,7 +371,6 @@ def mostrar_categorias():
         error=error,
         nombre=nombre
     )
-    
 
 
 @app.route("/gastos/nuevo", methods=["GET", "POST"])
@@ -236,15 +393,17 @@ def nuevo_gasto():
             try:
                 crear_gasto(**datos)
             except psycopg2.errors.ForeignKeyViolation:
-                errores.append(
+                errores.setdefault("categoria", []).append(
                     "La categoría seleccionada no existe. "
                     "Selecciona otra categoría."
                 )
 
         if errores:
+            errores_lista = aplanar_errores(errores)
+
             return render_template(
                 "formulario_gasto.html",
-                errores=errores,
+                errores=errores_lista,
                 descripcion=descripcion,
                 monto=monto_texto,
                 fecha=fecha,
@@ -302,8 +461,10 @@ def editar_gasto(gasto_id):
                     gasto_id, **datos
                 )
             except psycopg2.errors.ForeignKeyViolation:
-                errores.append("La categoría seleccionada no existe. "
-                                "Selecciona otra categoría.")
+                errores.setdefault("categoria", []).append(
+                    "La categoría seleccionada no existe. "
+                    "Selecciona otra categoría."
+                )
             else:
                 if not actualizado:
                     abort(404)
@@ -312,9 +473,11 @@ def editar_gasto(gasto_id):
                     url_for("detalle_gasto", gasto_id=gasto_id)
                 )
 
+        errores_lista = aplanar_errores(errores)
+
         return render_template(
             "formulario_gasto.html",
-            errores=errores,
+            errores=errores_lista,
             descripcion=descripcion,
             monto=monto_texto,
             fecha=fecha,
@@ -410,11 +573,10 @@ def obtener_gastos_api():
         inicio, fin = obtener_rango_fechas(mes)
 
         if inicio is None:
-            return jsonify({
-                "error": {
-                    "mensaje": "El mes seleccionado no es válido. Usa el formato AAAA-MM."
-                }
-            }), 400
+            return respuesta_error(
+                "El mes seleccionado no es válido. Usa el formato AAAA-MM.",
+                400
+            )
 
         gastos = listar_gastos_por_rango(inicio, fin)
     else:
@@ -431,11 +593,10 @@ def obtener_gasto_api(gasto_id):
     gasto = obtener_gasto(gasto_id)
 
     if gasto is None:
-        return jsonify({
-            "error": {
-                "mensaje": "El gasto no existe"
-            }
-        }), 404
+        return respuesta_error(
+            "El gasto no existe",
+            404
+        )
 
     datos = gasto_a_diccionario(gasto)
 
@@ -479,14 +640,10 @@ def obtener_reporte_api():
 @app.route("/api/gastos", methods=["POST"])
 def crear_gasto_api():
     """Crea un gasto y devuelve sus datos en formato JSON."""
-    datos = request.get_json()
+    datos, error = obtener_datos_json()
 
-    if datos is None:
-        return jsonify({
-            "error": {
-                "mensaje": "El cuerpo debe contener JSON válido."
-            }
-        }), 400
+    if error is not None:
+        return error
 
     datos_validados, errores = validar_datos_gasto(
         datos.get("descripcion"),
@@ -496,11 +653,11 @@ def crear_gasto_api():
     )
 
     if errores:
-        return jsonify({
-            "error": {
-                "mensaje": ", ".join(errores)
-            }
-        }), 400
+        return respuesta_error(
+            "Los datos del gasto no son válidos.",
+            400,
+            errores
+        )
 
     try:
         gasto_id = crear_gasto(
@@ -515,8 +672,137 @@ def crear_gasto_api():
         return jsonify(gasto_a_diccionario(gasto)), 201
 
     except ForeignKeyViolation:
-        return jsonify({
-            "error": {
-                "mensaje": "La categoría seleccionada no existe."
-            }
-        }), 400
+        return respuesta_error(
+            "La categoría seleccionada no existe.",
+            400
+        )
+
+
+@app.route("/api/gastos/<int:gasto_id>", methods=["PUT"])
+def actualizar_gasto_api(gasto_id):
+    """Actualiza un gasto y devuelve sus datos en formato JSON."""
+    datos, error = obtener_datos_json()
+
+    if error is not None:
+        return error
+
+    gasto = obtener_gasto(gasto_id)
+
+    if gasto is None:
+        return respuesta_error(
+            "El gasto no existe",
+            404
+        )
+
+    datos_validados, errores = validar_datos_gasto(
+        datos.get("descripcion"),
+        datos.get("monto"),
+        datos.get("fecha"),
+        datos.get("categoria")
+    )
+
+    if errores:
+        return respuesta_error(
+            "Los datos del gasto no son válidos.",
+            400,
+            errores
+        )
+
+    try:
+        actualizado = actualizar_gasto(
+            gasto_id,
+            datos_validados["descripcion"],
+            datos_validados["monto"],
+            datos_validados["fecha"],
+            datos_validados["categoria_id"]
+        )
+
+    except ForeignKeyViolation:
+        return respuesta_error(
+            "La categoría seleccionada no existe.",
+            400
+        )
+
+    if not actualizado:
+        return respuesta_error(
+            "El gasto no existe",
+            404
+        )
+
+    gasto_actualizado = obtener_gasto(gasto_id)
+
+    return jsonify(gasto_a_diccionario(gasto_actualizado)), 200
+
+
+@app.route("/api/gastos/<int:gasto_id>", methods=["DELETE"])
+def eliminar_gasto_api(gasto_id):
+    """Elimina un gasto y devuelve una respuesta sin contenido."""
+    eliminado = eliminar_gasto(gasto_id)
+
+    if not eliminado:
+        return respuesta_error(
+            "El gasto no existe",
+            404
+        )
+
+    return "", 204
+
+
+@app.route("/api/categorias", methods=["POST"])
+def crear_categoria_api():
+    """Crea una categoría y devuelve sus datos en formato JSON."""
+    datos, error = obtener_datos_json()
+
+    if error is not None:
+        return error
+
+    nombre, errores = validar_nombre_categoria(
+        datos.get("nombre")
+    )
+
+    if errores:
+        return respuesta_error(
+            "Los datos de la categoría no son válidos.",
+            400,
+            errores
+        )
+
+    try:
+        categoria_id = crear_categoria(nombre)
+    except UniqueViolation:
+        return respuesta_error(
+            (
+                "Ya existe una categoría con ese nombre. "
+                "Usa un nombre diferente."
+            ),
+            409
+        )
+
+    return jsonify({
+        "id": categoria_id,
+        "nombre": nombre
+    }), 201
+
+
+@app.route("/api/categorias/<int:categoria_id>", methods=["DELETE"])
+def eliminar_categoria_api(categoria_id):
+    """Elimina una categoría y devuelve una respuesta sin contenido."""
+    try:
+        eliminada = eliminar_categoria(categoria_id)
+    except ForeignKeyViolation:
+        return respuesta_error(
+            (
+                "No se puede eliminar la categoría porque tiene "
+                "gastos asociados. Elimina o reasigna esos gastos "
+                "antes de intentarlo nuevamente."
+            ),
+            409
+        )
+
+    if not eliminada:
+        return respuesta_error(
+            "La categoría no existe",
+            404
+        )
+
+    return "", 204

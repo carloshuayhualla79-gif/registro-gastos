@@ -26,6 +26,7 @@ Las decisiones de diseño de la base de datos, la seguridad del formulario y la 
 
 - Python
 - Flask
+- flask-cors: permite que el navegador lea las respuestas de la API desde el origen `http://localhost:5173`.
 - PostgreSQL
 - Psycopg2
 - python-dotenv
@@ -280,3 +281,11 @@ Cuando aparezca que el servidor está ejecutándose, abre el navegador en:
 http://127.0.0.1:5000
 
 Para detener el servidor, presiona `Ctrl + C` en PowerShell.
+
+## API
+
+La aplicación ofrece una API REST para consultar, crear, actualizar y eliminar gastos, administrar categorías y obtener reportes en formato JSON.
+
+Puedes consultar los endpoints, parámetros, códigos HTTP y ejemplos de respuestas en la [documentación de la API](API.md).
+
+También puedes importar la [colección de Postman](registro-gastos.postman_collection.json) para probar las solicitudes.

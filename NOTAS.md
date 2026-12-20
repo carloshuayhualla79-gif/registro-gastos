@@ -402,11 +402,44 @@ Tampoco sería conveniente que devolviera HTML ya armado, porque la API necesita
 - **GET `/api/gastos/<int:gasto_id>`**: Devuelve los datos de un gasto específico. Si no existe, devuelve un error 404 en JSON.
 - **GET `/api/categorias`**: Devuelve la lista de categorías en JSON.
 - **GET `/api/reporte`**: Devuelve el reporte de gastos en JSON, con los totales por categoría, las categorías con mayor gasto y el promedio. Si todavía no hay gastos, el promedio devuelve `null` en JSON.
+- **POST `/api/gastos`**: Crea un gasto y devuelve sus datos en JSON, incluyendo el ID generado. Si el Content-Type no es JSON, el cuerpo no contiene un objeto JSON o los datos no son válidos, devuelve un error 400 en JSON. Si la categoría no existe, también devuelve 400 en JSON. Si se crea correctamente, devuelve 201.
+- **PUT `/api/gastos/<int:gasto_id>`**: Actualiza los datos de un gasto y devuelve sus datos actualizados en JSON. Si el gasto no existe, devuelve un error 404 en JSON. Si el Content-Type no es JSON, el cuerpo no contiene un objeto JSON o los datos no son válidos, devuelve un error 400 en JSON. Si la categoría no existe, también devuelve 400 en JSON. Si se actualiza correctamente, devuelve 200.
+- **DELETE `/api/gastos/<int:gasto_id>`**: Elimina un gasto y devuelve una respuesta sin contenido (204). Si el gasto no existe, devuelve un error 404 en JSON.
+- **POST `/api/categorias`**: Crea una categoría y devuelve su ID y nombre en JSON. Si el Content-Type no es JSON, el cuerpo no contiene un objeto JSON o el nombre no es válido, devuelve un error 400 en JSON. Si ya existe una categoría con ese nombre, devuelve un error 409 en JSON. Si se crea correctamente, devuelve 201.
+- **DELETE `/api/categorias/<int:categoria_id>`**: Elimina una categoría y devuelve una respuesta sin contenido (204). Si la categoría no existe, devuelve un error 404 en JSON. Si tiene gastos asociados y no se puede eliminar, devuelve un error 409 en JSON.
 
 ### Códigos de respuesta HTTP
 
 - **200:** La solicitud se realizó correctamente. Ejemplo: `GET /api/gastos` devolvió la lista de gastos.
-- **201:** Se creó un recurso correctamente. Todavía no lo vi porque se usa normalmente con el método `POST` y mi API todavía no tiene ningún endpoint con ese método.
+- **201:** La petición se completó y se creó un recurso nuevo. Lo vi al registrar un gasto desde la API, que devolvió el ID 39.
+- **204:** La solicitud se realizó correctamente, pero no devuelve contenido en la respuesta. Ejemplo: envié dos veces `DELETE /api/gastos/40`; la primera petición devolvió 204 porque eliminó el gasto.
 - **400:** La solicitud tiene datos incorrectos o no válidos. Ejemplo: `GET /api/gastos?mes=2026-13` devolvió un error porque el mes no es válido.
 - **404:** No se encontró el recurso solicitado. Ejemplo: `GET /api/gastos/923` y `GET /api/gastos/932` devolvieron un error porque esos gastos no existen.
-- **500:** Ocurrió un error interno en el servidor. No lo vi en mis pruebas y no debería aparecer ante datos inválidos, porque ningún endpoint debe responder 500 en esos casos. Si ocurre, sería un error que debo corregir.
+- **409:** Los datos enviados son válidos, pero no se puede completar la operación porque entran en conflicto con el estado actual de la base de datos. Me pasó al enviar `DELETE /api/categorias/1`, porque Comida tenía gastos asociados, y al enviar `POST /api/categorias` con `{"nombre": "Comida"}`, porque ya existía una categoría con ese nombre. A diferencia del 400, el problema no está en los datos enviados, sino en lo que ya existe en la base de datos.
+- **500:** Ocurre cuando el servidor tiene un error que no pudo manejar. Lo vi al enviar un array como JSON y también al enviar `"descripcion": 123`, que provocó un error al intentar usar `.strip()`.
+
+### Werkzeug Debugger
+
+Cuando ocurre un error 500 en modo depuración, Flask puede mostrar el Werkzeug Debugger con información del error y una consola interactiva. Desde el navegador se puede ejecutar código Python en el servidor, por eso es muy peligroso dejarlo habilitado en producción.
+
+### 96.6 – Validación en el servidor
+
+Aunque React valide los datos, esa validación se puede evitar. Lo comprobé quitando el atributo `required` del campo fecha con F12 y enviando el formulario vacío. Además, con Postman envié peticiones directamente a la API sin pasar por ningún formulario ni React. Por eso Flask también debe validar los datos antes de guardarlos: cualquier cliente puede enviar peticiones directamente al servidor.
+
+### Respuesta al eliminar un gasto
+
+Elegí responder con **204 No Content** porque confirma que el gasto se eliminó correctamente y no necesita devolver un cuerpo. Si usaba **200 OK**, podía devolver un mensaje o incluso los datos del gasto eliminado, pero eso requería preparar información adicional. Con 204 la respuesta es más simple, aunque pierdo la posibilidad de recibir esos datos en la misma respuesta. Si el gasto no existe, devuelvo 404 Not Found.
+
+### 97.3 - Idempotencia de DELETE
+
+Envié dos veces el mismo DELETE al gasto 40. La primera solicitud respondió 204 porque lo eliminó y la segunda respondió 404 porque ya no existía.
+
+DELETE es idempotente porque, aunque las respuestas sean distintas, el estado final de la base de datos es el mismo: el gasto no existe. La segunda solicitud no produce un cambio adicional.
+
+## CORS
+
+CORS (Cross-Origin Resource Sharing) es un mecanismo que controla qué orígenes pueden acceder a las respuestas de una API desde el navegador. Un origen está formado por el protocolo, el dominio o dirección IP y el puerto. Por eso, `http://localhost:5173` y `http://localhost:8000` son orígenes distintos aunque estén en la misma computadora.
+
+En Flask lo configuré con `flask-cors`, permitiendo únicamente `http://localhost:5173` y limitándolo a las rutas `/api/`. Al hacer las pruebas con `curl.exe`, comprobé que Flask devuelve `200 OK` y los mismos datos aunque el origen no esté permitido. La diferencia está en la cabecera `Access-Control-Allow-Origin`. Esto me permitió entender que quien bloquea el acceso a la respuesta es el navegador, no Flask. El navegador revisa si el origen está autorizado antes de permitir que JavaScript lea los datos.
+
+Permitir cualquier origen (`*`) no es buena idea en un proyecto real porque una página maliciosa que el usuario visite podría ejecutar JavaScript en su navegador y leer las respuestas de mi API. CORS protege al usuario de ese acceso desde páginas de otros orígenes. También comprobé que `curl` puede recibir los datos sin importar el origen enviado, porque no aplica las restricciones CORS del navegador. Esto demuestra que CORS no protege al servidor ni impide que otras herramientas o clientes envíen solicitudes directamente.
