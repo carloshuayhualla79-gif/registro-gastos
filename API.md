@@ -8,8 +8,8 @@
 | GET | `/api/gastos/<gasto_id>` | ID del gasto en la ruta. | Datos de un gasto en JSON, incluyendo el nombre y el ID de su categoría. | 200, 404 |
 | GET | `/api/categorias` | No recibe datos. | Lista de categorías en JSON. | 200 |
 | GET | `/api/reporte` | No recibe datos. | JSON con `totales`, `categorias_mayor_gasto` y `promedio`. El promedio será `null` si no hay gastos registrados. | 200 |
-| POST | `/api/gastos` | Objeto JSON con `descripcion`, `monto`, `fecha` y `categoria`. Requiere la cabecera `Content-Type: application/json`. | Datos del gasto creado, incluido su ID. | 201, 400 |
-| PUT | `/api/gastos/<gasto_id>` | ID del gasto en la ruta y objeto JSON con `descripcion`, `monto`, `fecha` y `categoria`. Requiere la cabecera `Content-Type: application/json`. | Datos del gasto actualizado. | 200, 400, 404 |
+| POST | `/api/gastos` | Objeto JSON con `monto`, `fecha` y `categoria` obligatorios, y `descripcion` opcional. Requiere la cabecera `Content-Type: application/json`. | Datos del gasto creado, incluido su ID. | 201, 400 |
+| PUT | `/api/gastos/<gasto_id>` | ID del gasto en la ruta y objeto JSON con `monto`, `fecha` y `categoria` obligatorios, y `descripcion` opcional. Requiere la cabecera `Content-Type: application/json`. | Datos del gasto actualizado. | 200, 400, 404 |
 | DELETE | `/api/gastos/<gasto_id>` | ID del gasto en la ruta. | Respuesta sin contenido. | 204, 404 |
 | POST | `/api/categorias` | Objeto JSON con `nombre`. Requiere la cabecera `Content-Type: application/json`. | ID y nombre de la categoría creada. | 201, 400, 409 |
 | DELETE | `/api/categorias/<categoria_id>` | ID de la categoría en la ruta. | Respuesta sin contenido. | 204, 404, 409 |
@@ -46,7 +46,7 @@ En las tres validaciones de datos (crear gasto, actualizar gasto y crear categor
 ## Parámetros y datos
 
 - Para filtrar gastos por mes, se utiliza el parámetro opcional `mes` con formato `AAAA-MM`, por ejemplo, `2026-12`.
-- Para crear o actualizar un gasto, se deben enviar los campos `descripcion`, `monto`, `fecha` y `categoria`, junto con la cabecera `Content-Type: application/json`.
+- Para crear o actualizar un gasto, se deben enviar los campos `monto`, `fecha` y `categoria`. El campo `descripcion` es opcional. También se requiere la cabecera `Content-Type: application/json`.
 - Para crear una categoría, se debe enviar el campo `nombre` junto con la cabecera `Content-Type: application/json`.
 
 ## Ejemplos
@@ -104,7 +104,7 @@ Connection: close
 **Petición:**
 
 ```powershell
-curl.exe -i http://localhost:5000/api/gastos/43
+curl.exe -i http://localhost:5000/api/gastos/53
 ```
 
 **Respuesta real:**
@@ -112,7 +112,7 @@ curl.exe -i http://localhost:5000/api/gastos/43
 ```http
 HTTP/1.1 200 OK
 Server: Werkzeug/3.1.9 Python/3.10.0
-Date: Fri, 18 Dec 2026 05:33:45 GMT
+Date: Sun, 20 Dec 2026 22:10:37 GMT
 Content-Type: application/json
 Content-Length: 132
 Access-Control-Allow-Origin: http://localhost:5173
@@ -125,7 +125,7 @@ Connection: close
   "categoria_id": 1,
   "descripcion": "Chaufita",
   "fecha": "2026-12-10",
-  "id": 43,
+  "id": 53,
   "monto": 25.0
 }
 ```
